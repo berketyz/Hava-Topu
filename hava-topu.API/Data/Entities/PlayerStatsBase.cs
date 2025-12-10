@@ -1,0 +1,49 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace hava_topu.API.Data.Entities;
+
+public abstract class PlayerStatsBase
+{
+    [Key]
+    public int Id { get; set; } 
+    public string GameId { get; set; } 
+    public string TeamCode { get; set; }
+    public string PlayerName { get; set; }
+    public string MP { get; set; } 
+    public bool IsStarter { get; set; }
+
+    // TEMEL İSTATİSTİKLER
+    public int Fgm { get; set; }
+    public int Fga { get; set; }
+    public int Fg3m { get; set; }
+    public int Fg3a { get; set; }
+    public int Ftm { get; set; }
+    public int Fta { get; set; }
+    public int Orb { get; set; }
+    public int Drb { get; set; }
+    public int Trb { get; set; } 
+    public int Ast { get; set; }
+    public int Stl { get; set; }
+    public int Blk { get; set; }
+    public int Tov { get; set; }
+    public int Pf { get; set; }
+    public int Pts { get; set; } 
+    public int PlusMinus { get; set; }
+
+    // YENİ: ADVANCED STATS
+    public double TsPct { get; set; }  // True Shooting %
+    public double EfgPct { get; set; } // Effective FG %
+    public double ThreePar { get; set; } // 3P Attempt Rate
+    public double Ftr { get; set; }    // Free Throw Rate
+    public double OrbPct { get; set; } // Off Reb %
+    public double DrbPct { get; set; } // Def Reb %
+    public double TrbPct { get; set; } // Total Reb %
+    public double AstPct { get; set; }
+    public double StlPct { get; set; }
+    public double BlkPct { get; set; }
+    public double TovPct { get; set; }
+    public double UsgPct { get; set; } // Usage %
+    public double ORtg { get; set; }   // Offensive Rating
+    public double DRtg { get; set; }   // Defensive Rating
+    public double Bpm { get; set; }    // Box Plus/Minus
+}
