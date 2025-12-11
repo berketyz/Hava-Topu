@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace hava_topu.API.Migrations
 {
     /// <inheritdoc />
-    public partial class FinalStructure : Migration
+    public partial class FreshStartClean : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -238,50 +238,6 @@ namespace hava_topu.API.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "PlayerSeasonStats",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Season = table.Column<int>(type: "integer", nullable: false),
-                    PlayerId = table.Column<int>(type: "integer", nullable: true),
-                    BbrId = table.Column<string>(type: "text", nullable: false),
-                    PlayerName = table.Column<string>(type: "text", nullable: false),
-                    Age = table.Column<string>(type: "text", nullable: false),
-                    Team = table.Column<string>(type: "text", nullable: false),
-                    Pos = table.Column<string>(type: "text", nullable: false),
-                    G = table.Column<int>(type: "integer", nullable: false),
-                    GS = table.Column<int>(type: "integer", nullable: false),
-                    MP = table.Column<double>(type: "double precision", nullable: false),
-                    Fgm = table.Column<double>(type: "double precision", nullable: false),
-                    Fga = table.Column<double>(type: "double precision", nullable: false),
-                    FgPct = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3m = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3a = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3Pct = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2m = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2a = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2Pct = table.Column<double>(type: "double precision", nullable: false),
-                    EfgPct = table.Column<double>(type: "double precision", nullable: false),
-                    Ftm = table.Column<double>(type: "double precision", nullable: false),
-                    Fta = table.Column<double>(type: "double precision", nullable: false),
-                    FtPct = table.Column<double>(type: "double precision", nullable: false),
-                    Orb = table.Column<double>(type: "double precision", nullable: false),
-                    Drb = table.Column<double>(type: "double precision", nullable: false),
-                    Trb = table.Column<double>(type: "double precision", nullable: false),
-                    Ast = table.Column<double>(type: "double precision", nullable: false),
-                    Stl = table.Column<double>(type: "double precision", nullable: false),
-                    Blk = table.Column<double>(type: "double precision", nullable: false),
-                    Tov = table.Column<double>(type: "double precision", nullable: false),
-                    Pf = table.Column<double>(type: "double precision", nullable: false),
-                    Pts = table.Column<double>(type: "double precision", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PlayerSeasonStats", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "PlayerStatsCurrent",
                 columns: table => new
                 {
@@ -403,41 +359,6 @@ namespace hava_topu.API.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "TeamSeasonStats",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Season = table.Column<int>(type: "integer", nullable: false),
-                    TeamCode = table.Column<string>(type: "text", nullable: false),
-                    Fgm = table.Column<double>(type: "double precision", nullable: false),
-                    Fga = table.Column<double>(type: "double precision", nullable: false),
-                    FgPct = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3m = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3a = table.Column<double>(type: "double precision", nullable: false),
-                    Fg3Pct = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2m = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2a = table.Column<double>(type: "double precision", nullable: false),
-                    Fg2Pct = table.Column<double>(type: "double precision", nullable: false),
-                    Ftm = table.Column<double>(type: "double precision", nullable: false),
-                    Fta = table.Column<double>(type: "double precision", nullable: false),
-                    FtPct = table.Column<double>(type: "double precision", nullable: false),
-                    Orb = table.Column<double>(type: "double precision", nullable: false),
-                    Drb = table.Column<double>(type: "double precision", nullable: false),
-                    Trb = table.Column<double>(type: "double precision", nullable: false),
-                    Ast = table.Column<double>(type: "double precision", nullable: false),
-                    Stl = table.Column<double>(type: "double precision", nullable: false),
-                    Blk = table.Column<double>(type: "double precision", nullable: false),
-                    Tov = table.Column<double>(type: "double precision", nullable: false),
-                    Pf = table.Column<double>(type: "double precision", nullable: false),
-                    Pts = table.Column<double>(type: "double precision", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_TeamSeasonStats", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "TeamStandings",
                 columns: table => new
                 {
@@ -482,9 +403,6 @@ namespace hava_topu.API.Migrations
                 name: "Players");
 
             migrationBuilder.DropTable(
-                name: "PlayerSeasonStats");
-
-            migrationBuilder.DropTable(
                 name: "PlayerStatsCurrent");
 
             migrationBuilder.DropTable(
@@ -492,9 +410,6 @@ namespace hava_topu.API.Migrations
 
             migrationBuilder.DropTable(
                 name: "TeamPerformances");
-
-            migrationBuilder.DropTable(
-                name: "TeamSeasonStats");
 
             migrationBuilder.DropTable(
                 name: "TeamStandings");

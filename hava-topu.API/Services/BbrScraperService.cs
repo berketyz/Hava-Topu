@@ -16,8 +16,6 @@ public class BbrScraperService
     {
         _context = context;
         _httpClient = httpClient;
-        
-        // Bot korumasını aşmak için gerçekçi tarayıcı başlıkları
         _httpClient.DefaultRequestHeaders.Clear();
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36");
         _httpClient.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
@@ -30,12 +28,11 @@ public class BbrScraperService
     public async Task<string> ScrapeStandingsAsync(int year)
     {
         string url = $"https://www.basketball-reference.com/leagues/NBA_{year}_standings.html";
-        Console.WriteLine($"[INFO] Puan durumu çekiliyor: {url}");
+        Console.WriteLine($"[INFO] Puan durumu: {url}");
         
         string html = await FetchHtmlWithRetryAsync(url);
         if (html.StartsWith("ERROR:")) return html; 
 
-        // Güvenli yorum temizliği
         string c1 = "<" + "!--"; string c2 = "-" + "->";
         html = html.Replace(c1, "").Replace(c2, "");
 
@@ -51,7 +48,7 @@ public class BbrScraperService
         await _context.TeamStandings.AddRangeAsync(standingsList);
         await _context.SaveChangesAsync();
 
-        return $"{standingsList.Count} takımın puan durumu kaydedildi.";
+        return $"{standingsList.Count} takım kaydedildi.";
     }
 
     private void ExtractConference(HtmlDocument doc, string confCode, int year, DateTime date, List<TeamStanding> list)
@@ -66,14 +63,13 @@ public class BbrScraperService
         foreach (var row in rows)
         {
             if (row.HasClass("thead")) continue;
-
-            var nameNode = row.SelectSingleNode("th[@data-stat='team_name']/a") ?? row.SelectSingleNode("td[@data-stat='team_name']/a");
+            var nameNode = row.SelectSingleNode("*[@data-stat='team_name']/a");
             if (nameNode == null) continue;
 
             string teamName = nameNode.InnerText;
             string teamCode = nameNode.GetAttributeValue("href", "").Split('/')[2]; 
             
-            var rankNode = row.SelectSingleNode("th[@data-stat='ranker']") ?? row.SelectSingleNode("td[@data-stat='ranker']");
+            var rankNode = row.SelectSingleNode("*[@data-stat='ranker']");
             int rank = rankNode != null && int.TryParse(rankNode.InnerText, out int r) ? r : 0;
 
             list.Add(new TeamStanding
@@ -89,7 +85,7 @@ public class BbrScraperService
     }
 
     // =========================================================================
-    // 2. MAÇLARI VE OYUNCULARI ÇEKME (Scrape-Multiple-Months)
+    // 2. GÜNCEL MAÇLAR VE OYUNCULAR (Scrape-Multiple-Months)
     // =========================================================================
     public async Task<string> ScrapeMonthsAsync(int year, List<Models.NbaMonth> months)
     {
@@ -103,16 +99,12 @@ public class BbrScraperService
             Console.WriteLine($"[INFO] {month} taranıyor: {scheduleUrl}");
 
             string htmlContent = await FetchHtmlWithRetryAsync(scheduleUrl);
-            if (htmlContent.StartsWith("ERROR:")) {
-                logMessages.Add($"{month} ERİŞİM HATASI: {htmlContent}"); continue;
-            }
+            if (htmlContent.StartsWith("ERROR:")) { logMessages.Add($"{month} ERİŞİM HATASI"); continue; }
 
             var doc = new HtmlDocument(); doc.LoadHtml(htmlContent);
             var boxScoreLinks = doc.DocumentNode.SelectNodes("//td[@data-stat='box_score_text']/a");
 
-            if (boxScoreLinks == null) {
-                logMessages.Add($"{month}: Maç bulunamadı."); continue;
-            }
+            if (boxScoreLinks == null) { logMessages.Add($"{month}: Maç yok."); continue; }
 
             foreach (var linkNode in boxScoreLinks)
             {
@@ -138,7 +130,7 @@ public class BbrScraperService
 
     private async Task<bool> ProcessGameAsync(string url, string dateStr, string homeRef, int season)
     {
-        Console.WriteLine($"   -> Maç Detayı: {url}");
+        Console.WriteLine($"   -> Maç: {url}");
         string html = await FetchHtmlWithRetryAsync(url);
         if (html.StartsWith("ERROR:")) return false;
         
@@ -154,7 +146,7 @@ public class BbrScraperService
         string customId = $"{date:ddMMyy}_{awayRef}vs{homeRef}";
 
         if (await _context.GamesCurrent.AnyAsync(x => x.Id == customId)) {
-            Console.WriteLine($"      [ATLANDI] {customId} zaten var."); return false; 
+            Console.WriteLine($"      [ATLANDI] {customId}"); return false; 
         }
 
         var game = new GameCurrent
@@ -169,7 +161,6 @@ public class BbrScraperService
         
         var homeTable = doc.DocumentNode.SelectSingleNode($"//table[@id='box-{homeRef}-game-basic']");
         var awayTable = doc.DocumentNode.SelectSingleNode($"//table[@id='box-{awayRef}-game-basic']");
-        
         if (homeTable != null) PopulateTeamStats(game, homeTable.SelectSingleNode("tfoot/tr"), true);
         if (awayTable != null) PopulateTeamStats(game, awayTable.SelectSingleNode("tfoot/tr"), false);
 
@@ -178,12 +169,8 @@ public class BbrScraperService
         var homeAdv = doc.DocumentNode.SelectSingleNode($"//table[@id='box-{homeRef}-game-advanced']");
         var awayAdv = doc.DocumentNode.SelectSingleNode($"//table[@id='box-{awayRef}-game-advanced']");
 
-        // Oyuncuları çekerken Takım Kodunu da gönderiyoruz (Takas Kontrolü)
-        if (homeTable != null) 
-            await ExtractPlayersAsync(customId, homeRef, homeTable.SelectNodes("tbody/tr"), homeAdv?.SelectNodes("tbody/tr"));
-        
-        if (awayTable != null) 
-            await ExtractPlayersAsync(customId, awayRef, awayTable.SelectNodes("tbody/tr"), awayAdv?.SelectNodes("tbody/tr"));
+        if (homeTable != null) await ExtractPlayersAsync(customId, homeRef, homeTable.SelectNodes("tbody/tr"), homeAdv?.SelectNodes("tbody/tr"));
+        if (awayTable != null) await ExtractPlayersAsync(customId, awayRef, awayTable.SelectNodes("tbody/tr"), awayAdv?.SelectNodes("tbody/tr"));
 
         Console.WriteLine($"      [KAYDEDİLDİ] {customId}");
         return true;
@@ -197,13 +184,12 @@ public class BbrScraperService
         foreach (var row in basicRows)
         {
             if (row.HasClass("thead")) { isStarter = false; continue; }
-            var nameNode = row.SelectSingleNode("th[@data-stat='player']");
+            var nameNode = row.SelectSingleNode("*[@data-stat='player']");
             if (nameNode == null) continue;
             
             string playerName = nameNode.InnerText;
             string bbrId = nameNode.GetAttributeValue("data-append-csv", ""); 
             
-            // MASTER TABLO KONTROLÜ (Takım Koduyla Beraber)
             int dbPlayerId = await GetOrCreatePlayerId(bbrId, playerName, teamCode);
 
             var mpNode = row.SelectSingleNode("td[@data-stat='mp']");
@@ -223,9 +209,9 @@ public class BbrScraperService
             };
 
             if (advancedRows != null) {
-                var advRow = advancedRows.FirstOrDefault(r => r.SelectSingleNode("th[@data-stat='player']")?.GetAttributeValue("data-append-csv", "") == bbrId);
+                var advRow = advancedRows.FirstOrDefault(r => r.SelectSingleNode("*[@data-stat='player']")?.GetAttributeValue("data-append-csv", "") == bbrId);
                 if (advRow != null) {
-                    double GetD(string stat) { var cell = advRow.SelectSingleNode($"td[@data-stat='{stat}']"); return (cell != null && double.TryParse(cell.InnerText, out double v)) ? v : 0; }
+                    double GetD(string stat) { var cell = advRow.SelectSingleNode($"*[@data-stat='{stat}']"); return (cell != null && double.TryParse(cell.InnerText, out double v)) ? v : 0; }
                     p.TsPct = GetD("ts_pct"); p.UsgPct = GetD("usg_pct"); p.EfgPct = GetD("efg_pct"); 
                     p.ThreePar = GetD("fg3a_per_fga_pct"); p.Ftr = GetD("fta_per_fga_pct"); 
                     p.OrbPct = GetD("orb_pct"); p.DrbPct = GetD("drb_pct"); p.TrbPct = GetD("trb_pct"); 
@@ -237,32 +223,20 @@ public class BbrScraperService
         }
     }
 
-    // --- TAKAS VE ID YÖNETİMİ ---
     private async Task<int> GetOrCreatePlayerId(string bbrId, string fullName, string currentTeamCode)
     {
         var player = await _context.Players.FirstOrDefaultAsync(p => p.BbrId == bbrId);
-
         if (player != null) 
         {
-            // Takım değişikliği varsa güncelle ve Flag'i kaldır
-            if (player.CurrentTeamCode != currentTeamCode)
-            {
+            if (player.CurrentTeamCode != currentTeamCode) {
                 Console.WriteLine($"   [TAKAS] {player.FullName}: {player.CurrentTeamCode} -> {currentTeamCode}");
                 player.CurrentTeamCode = currentTeamCode;
-                player.NeedsProfileUpdate = true; // Profil tazelemeli
+                player.NeedsProfileUpdate = true;
                 await _context.SaveChangesAsync();
             }
             return player.Id;
         }
-
-        var newPlayer = new Player 
-        { 
-            BbrId = bbrId, 
-            FullName = fullName,
-            CurrentTeamCode = currentTeamCode,
-            NeedsProfileUpdate = true // Yeni oyuncu
-        };
-
+        var newPlayer = new Player { BbrId = bbrId, FullName = fullName, CurrentTeamCode = currentTeamCode, NeedsProfileUpdate = true };
         await _context.Players.AddAsync(newPlayer);
         await _context.SaveChangesAsync(); 
         return newPlayer.Id;
@@ -314,143 +288,12 @@ public class BbrScraperService
             var numberMatch = Regex.Match(metaText, @"Uniform Number:\s*(\d+)");
             if (numberMatch.Success) player.JerseyNumber = numberMatch.Groups[1].Value;
 
-            player.NeedsProfileUpdate = false; // İşlem tamam
+            player.NeedsProfileUpdate = false; 
             successCount++;
             await Task.Delay(2000); 
         }
         await _context.SaveChangesAsync();
         return $"{successCount} oyuncu güncellendi.";
-    }
-
-    // =========================================================================
-    // 4. GEÇMİŞ SEZON İSTATİSTİKLERİ (TAKIM & OYUNCU)
-    // =========================================================================
-    
-    // A) TAKIM
-    public async Task<string> ScrapeSeasonTeamsAsync(int season)
-    {
-        string url = $"https://www.basketball-reference.com/leagues/NBA_{season}.html";
-        Console.WriteLine($"[INFO] Takım geçmiş verisi: {url}");
-
-        string html = await FetchHtmlWithRetryAsync(url);
-        if (html.StartsWith("ERROR")) return html;
-
-        string c1 = "<" + "!--"; string c2 = "-" + "->";
-        html = html.Replace(c1, "").Replace(c2, "");
-
-        var doc = new HtmlDocument(); doc.LoadHtml(html);
-        var table = doc.DocumentNode.SelectSingleNode("//table[@id='per_game-team']");
-        if (table == null) return "HATA: Takım tablosu bulunamadı.";
-
-        var rows = table.SelectNodes("tbody/tr");
-        if (rows == null) return "Satır yok.";
-
-        int count = 0;
-        foreach (var row in rows)
-        {
-            if (row.HasClass("thead")) continue;
-            var teamNode = row.SelectSingleNode("td[@data-stat='team_name']/a");
-            if (teamNode == null) continue;
-            
-            string teamCode = teamNode.GetAttributeValue("href", "").Split('/')[2];
-            bool exists = await _context.TeamSeasonStats.AnyAsync(x => x.Season == season && x.TeamCode == teamCode);
-            if (exists) continue; 
-
-            var stat = new TeamSeasonStat
-            {
-                Season = season, TeamCode = teamCode,
-                Fgm = GetD(row, "fg_per_g"), Fga = GetD(row, "fga_per_g"), FgPct = GetD(row, "fg_pct"),
-                Fg3m = GetD(row, "fg3_per_g"), Fg3a = GetD(row, "fg3a_per_g"), Fg3Pct = GetD(row, "fg3_pct"),
-                Fg2m = GetD(row, "fg2_per_g"), Fg2a = GetD(row, "fg2a_per_g"), Fg2Pct = GetD(row, "fg2_pct"),
-                Ftm = GetD(row, "ft_per_g"), Fta = GetD(row, "fta_per_g"), FtPct = GetD(row, "ft_pct"),
-                Orb = GetD(row, "orb_per_g"), Drb = GetD(row, "drb_per_g"), Trb = GetD(row, "trb_per_g"),
-                Ast = GetD(row, "ast_per_g"), Stl = GetD(row, "stl_per_g"), Blk = GetD(row, "blk_per_g"),
-                Tov = GetD(row, "tov_per_g"), Pf = GetD(row, "pf_per_g"), Pts = GetD(row, "pts_per_g")
-            };
-            _context.TeamSeasonStats.Add(stat);
-            count++;
-        }
-        await _context.SaveChangesAsync();
-        return $"{count} takımın {season} verisi eklendi.";
-    }
-
-    // B) OYUNCU (Varsa ID, yoksa Null)
-    public async Task<string> ScrapeSeasonPlayersAsync(int season)
-    {
-        string url = $"https://www.basketball-reference.com/leagues/NBA_{season}_per_game.html";
-        Console.WriteLine($"[INFO] Oyuncu geçmiş verisi: {url}");
-
-        string html = await FetchHtmlWithRetryAsync(url);
-        if (html.StartsWith("ERROR")) return html;
-
-        var doc = new HtmlDocument(); doc.LoadHtml(html);
-        var table = doc.DocumentNode.SelectSingleNode("//table[@id='per_game_stats']");
-        if (table == null) return "HATA: Oyuncu tablosu bulunamadı.";
-
-        var rows = table.SelectNodes("tbody/tr");
-        if (rows == null) return "Satır yok.";
-
-        var existingPlayers = await _context.Players.Select(p => new { p.BbrId, p.Id }).ToDictionaryAsync(x => x.BbrId, x => x.Id);
-        var alreadyScraped = await _context.PlayerSeasonStats.Where(x => x.Season == season).Select(x => x.BbrId).ToListAsync();
-        var scrapedHashSet = new HashSet<string>(alreadyScraped);
-
-        int count = 0;
-        foreach (var row in rows)
-        {
-            if (row.HasClass("thead")) continue;
-            var nameNode = row.SelectSingleNode("td[@data-stat='player']/a");
-            if (nameNode == null) continue;
-
-            string bbrId = row.SelectSingleNode("td[@data-stat='player']")?.GetAttributeValue("data-append-csv", "");
-            string playerName = nameNode.InnerText;
-
-            if (string.IsNullOrEmpty(bbrId)) continue;
-            if (scrapedHashSet.Contains(bbrId)) continue;
-
-            // Oyuncu bizde varsa ID'sini al, yoksa NULL
-            int? dbPlayerId = existingPlayers.ContainsKey(bbrId) ? existingPlayers[bbrId] : null;
-
-            var stat = new PlayerSeasonStat
-            {
-                Season = season, PlayerId = dbPlayerId, BbrId = bbrId, PlayerName = playerName,
-                Age = GetStr(row, "age"), Team = GetStr(row, "team_id"), Pos = GetStr(row, "pos"),
-                G = GetVal(row, "g"), GS = GetVal(row, "gs"), MP = GetD(row, "mp_per_g"),
-                Fgm = GetD(row, "fg_per_g"), Fga = GetD(row, "fga_per_g"), FgPct = GetD(row, "fg_pct"),
-                Fg3m = GetD(row, "fg3_per_g"), Fg3a = GetD(row, "fg3a_per_g"), Fg3Pct = GetD(row, "fg3_pct"),
-                Fg2m = GetD(row, "fg2_per_g"), Fg2a = GetD(row, "fg2a_per_g"), Fg2Pct = GetD(row, "fg2_pct"), EfgPct = GetD(row, "efg_pct"),
-                Ftm = GetD(row, "ft_per_g"), Fta = GetD(row, "fta_per_g"), FtPct = GetD(row, "ft_pct"),
-                Orb = GetD(row, "orb_per_g"), Drb = GetD(row, "drb_per_g"), Trb = GetD(row, "trb_per_g"),
-                Ast = GetD(row, "ast_per_g"), Stl = GetD(row, "stl_per_g"), Blk = GetD(row, "blk_per_g"),
-                Tov = GetD(row, "tov_per_g"), Pf = GetD(row, "pf_per_g"), Pts = GetD(row, "pts_per_g")
-            };
-            _context.PlayerSeasonStats.Add(stat);
-            scrapedHashSet.Add(bbrId); 
-            count++;
-        }
-        await _context.SaveChangesAsync();
-        return $"{count} oyuncunun {season} verisi eklendi.";
-    }
-
-    // =========================================================================
-    // 5. GEÇMİŞ VERİLERİ EŞLEŞTİRME (Sync)
-    // =========================================================================
-    public async Task<string> SyncHistoryPlayersAsync()
-    {
-        var unlinkedStats = await _context.PlayerSeasonStats.Where(x => x.PlayerId == null).ToListAsync();
-        if (!unlinkedStats.Any()) return "Eşleştirilecek eksik kayıt bulunamadı.";
-
-        var uniqueBbrIds = unlinkedStats.Select(x => x.BbrId).Distinct().ToList();
-        var matchingPlayers = await _context.Players.Where(p => uniqueBbrIds.Contains(p.BbrId)).ToDictionaryAsync(p => p.BbrId, p => p.Id);
-
-        int updatedCount = 0;
-        foreach (var stat in unlinkedStats) {
-            if (matchingPlayers.ContainsKey(stat.BbrId)) {
-                stat.PlayerId = matchingPlayers[stat.BbrId];
-                updatedCount++;
-            }
-        }
-        await _context.SaveChangesAsync();
-        return $"{updatedCount} geçmiş istatistik kaydı, güncel oyuncularla eşleştirildi.";
     }
 
     // =========================================================================
@@ -466,9 +309,9 @@ public class BbrScraperService
         }catch(Exception e){ return $"ERROR: {e.Message}"; } } return "ERROR: Timeout";
     }
 
-    private int GetVal(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"td[@data-stat='{stat}']"); return (cell != null && int.TryParse(cell.InnerText.Trim(), out int val)) ? val : 0; }
-    private double GetD(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"td[@data-stat='{stat}']"); return (cell != null && double.TryParse(cell.InnerText, out double v)) ? v : 0; }
-    private string GetStr(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"td[@data-stat='{stat}']"); return cell?.InnerText?.Trim() ?? string.Empty; }
+    private int GetVal(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"*[@data-stat='{stat}']"); return (cell != null && int.TryParse(cell.InnerText.Trim(), out int val)) ? val : 0; }
+    private double GetD(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"*[@data-stat='{stat}']"); return (cell != null && double.TryParse(cell.InnerText, out double v)) ? v : 0; }
+    private string GetStr(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"*[@data-stat='{stat}']"); return cell?.InnerText?.Trim() ?? string.Empty; }
 
     private void PopulateTeamStats(NbaMatchBase game, HtmlNode node, bool isHome) { 
         if(node==null) return; 

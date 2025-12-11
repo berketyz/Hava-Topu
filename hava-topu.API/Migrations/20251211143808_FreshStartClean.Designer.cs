@@ -12,8 +12,8 @@ using hava_topu.API.Data;
 namespace hava_topu.API.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251211032936_FinalStructure")]
-    partial class FinalStructure
+    [Migration("20251211143808_FreshStartClean")]
+    partial class FreshStartClean
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -602,120 +602,6 @@ namespace hava_topu.API.Migrations
                     b.ToTable("PlayerPerformancesByRole");
                 });
 
-            modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerSeasonStat", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Age")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<double>("Ast")
-                        .HasColumnType("double precision");
-
-                    b.Property<string>("BbrId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<double>("Blk")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Drb")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("EfgPct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2Pct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2a")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2m")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3Pct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3a")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3m")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("FgPct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fga")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fgm")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("FtPct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fta")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Ftm")
-                        .HasColumnType("double precision");
-
-                    b.Property<int>("G")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("GS")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("MP")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Orb")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Pf")
-                        .HasColumnType("double precision");
-
-                    b.Property<int?>("PlayerId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("PlayerName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Pos")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<double>("Pts")
-                        .HasColumnType("double precision");
-
-                    b.Property<int>("Season")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("Stl")
-                        .HasColumnType("double precision");
-
-                    b.Property<string>("Team")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<double>("Tov")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Trb")
-                        .HasColumnType("double precision");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("PlayerSeasonStats");
-                });
-
             modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerStatCurrent", b =>
                 {
                     b.Property<int>("Id")
@@ -1018,89 +904,6 @@ namespace hava_topu.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("TeamPerformances");
-                });
-
-            modelBuilder.Entity("hava_topu.API.Data.Entities.TeamSeasonStat", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<double>("Ast")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Blk")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Drb")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2Pct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2a")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg2m")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3Pct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3a")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fg3m")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("FgPct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fga")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fgm")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("FtPct")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Fta")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Ftm")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Orb")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Pf")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Pts")
-                        .HasColumnType("double precision");
-
-                    b.Property<int>("Season")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("Stl")
-                        .HasColumnType("double precision");
-
-                    b.Property<string>("TeamCode")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<double>("Tov")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("Trb")
-                        .HasColumnType("double precision");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("TeamSeasonStats");
                 });
 
             modelBuilder.Entity("hava_topu.API.Data.Entities.TeamStanding", b =>
