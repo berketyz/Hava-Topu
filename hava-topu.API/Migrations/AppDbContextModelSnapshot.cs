@@ -369,6 +369,117 @@ namespace hava_topu.API.Migrations
                     b.ToTable("PlayerPerformancesDetailed");
                 });
 
+            modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerPerformanceLast5", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("AstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("BlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("BpmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DRtgAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("EfgPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2Pct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2aAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2mAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3Pct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3aAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3mAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("MpAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("ORtgAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("PfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("PlayerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("PlusMinusAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("PtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("StlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("TeamCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("TovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TsPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("UsgPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PlayerPerformancesLast5");
+                });
+
             modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerPerformanceLocation", b =>
                 {
                     b.Property<int>("Id")
@@ -482,6 +593,117 @@ namespace hava_topu.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("PlayerPerformancesByLocation");
+                });
+
+            modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerPerformanceOverall", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("AstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("BlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("BpmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DRtgAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("EfgPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2Pct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2aAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg2mAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3Pct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3aAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Fg3mAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("MpAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("ORtgAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("PfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("PlayerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("PlusMinusAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("PtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("StlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("TeamCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("TovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TrbAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TsPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("UsgPctAvg")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PlayerPerformancesOverall");
                 });
 
             modelBuilder.Entity("hava_topu.API.Data.Entities.PlayerPerformanceStarter", b =>
@@ -901,6 +1123,262 @@ namespace hava_topu.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("TeamPerformances");
+                });
+
+            modelBuilder.Entity("hava_topu.API.Data.Entities.TeamPerformanceLast5", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Opp2PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp2PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp2PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppAstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppBlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppPfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppPtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppStlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppTovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnAstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnBlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnPfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnPtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnStlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnTovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("TeamCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TeamPerformancesLast5");
+                });
+
+            modelBuilder.Entity("hava_topu.API.Data.Entities.TeamPerformanceOverall", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Opp2PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp2PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp2PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Opp3PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppAstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppBlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppFtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppPfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppPtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppStlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OppTovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own2PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Own3PmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnAstAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnBlkAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFgmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtPct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtaAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnFtmAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnPfAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnPtsAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnStlAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("OwnTovAvg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("TeamCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TeamPerformancesOverall");
                 });
 
             modelBuilder.Entity("hava_topu.API.Data.Entities.TeamStanding", b =>

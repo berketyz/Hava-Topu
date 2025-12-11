@@ -13,250 +13,209 @@ public class AnalysisService
         _context = context;
     }
 
-    // --- 1. TAKIM ANALİZİ ---
+    // =========================================================================
+    // 1. TAKIM ANALİZİ (GÜNCELLENDİ: Overall ve Last5 Eklendi)
+    // =========================================================================
     public async Task<string> CalculateTeamPerformancesAsync()
     {
-        // Tabloyu temizle
+        // Tabloları temizle
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformances\" RESTART IDENTITY");
+        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesOverall\" RESTART IDENTITY");
+        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesLast5\" RESTART IDENTITY");
 
         var games = await _context.GamesCurrent.AsNoTracking().ToListAsync();
         if (!games.Any()) return "Hesaplanacak takım verisi bulunamadı.";
 
-        var performanceList = new List<TeamPerformance>();
+        var listSplit = new List<TeamPerformance>();
+        var listOverall = new List<TeamPerformanceOverall>();
+        var listLast5 = new List<TeamPerformanceLast5>();
 
-        // Takımları bul
-        var allTeams = games.Select(g => g.HomeTeamCode)
-                            .Union(games.Select(g => g.AwayTeamCode))
-                            .Distinct()
-                            .ToList();
+        var allTeams = games.Select(g => g.HomeTeamCode).Union(games.Select(g => g.AwayTeamCode)).Distinct().ToList();
 
         foreach (var team in allTeams)
         {
-            // İç Saha Maçları
+            // 1. Home / Away Split
             var homeGames = games.Where(g => g.HomeTeamCode == team).ToList();
-            if (homeGames.Any())
+            var awayGames = games.Where(g => g.AwayTeamCode == team).ToList();
+            
+            if (homeGames.Any()) listSplit.Add(CalcTeam<TeamPerformance>(team, homeGames, t => t.Location = "Home"));
+            if (awayGames.Any()) listSplit.Add(CalcTeam<TeamPerformance>(team, awayGames, t => t.Location = "Away"));
+
+            // 2. Overall (Tüm Maçlar)
+            var allTeamGames = games.Where(g => g.HomeTeamCode == team || g.AwayTeamCode == team).ToList();
+            if (allTeamGames.Any())
             {
-                performanceList.Add(CalculateTeamStats(team, "Home", homeGames));
+                listOverall.Add(CalcTeam<TeamPerformanceOverall>(team, allTeamGames, null));
             }
 
-            // Deplasman Maçları
-            var awayGames = games.Where(g => g.AwayTeamCode == team).ToList();
-            if (awayGames.Any())
+            // 3. Last 5 Games (En son oynanan 5 maç)
+            // Tarihe göre tersten sırala, ilk 5'i al
+            var last5Games = allTeamGames.OrderByDescending(g => g.GameDate).Take(5).ToList();
+            if (last5Games.Any())
             {
-                performanceList.Add(CalculateTeamStats(team, "Away", awayGames));
+                listLast5.Add(CalcTeam<TeamPerformanceLast5>(team, last5Games, null));
             }
         }
 
-        await _context.TeamPerformances.AddRangeAsync(performanceList);
+        await _context.TeamPerformances.AddRangeAsync(listSplit);
+        await _context.TeamPerformancesOverall.AddRangeAsync(listOverall);
+        await _context.TeamPerformancesLast5.AddRangeAsync(listLast5);
         await _context.SaveChangesAsync();
 
-        return $"Takım analizi tamamlandı. {performanceList.Count} satır oluşturuldu.";
+        return $"Takım analizi: Split({listSplit.Count}), Overall({listOverall.Count}), Last5({listLast5.Count})";
     }
 
-    // --- 2. OYUNCU ANALİZİ (GELİŞMİŞ) ---
+    // =========================================================================
+    // 2. OYUNCU ANALİZİ (DÜZELTİLDİ: Detailed Tablosu Eklendi)
+    // =========================================================================
     public async Task<string> CalculatePlayerPerformancesAsync()
     {
-        // Tabloları temizle
+        // Temizlik
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByLocation\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByRole\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesDetailed\" RESTART IDENTITY");
+        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesOverall\" RESTART IDENTITY");
+        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesLast5\" RESTART IDENTITY");
 
-        // Tüm oyuncu istatistiklerini çek
+        // Last 5 için tarih eşleşmesi
+        var gameDates = await _context.GamesCurrent.ToDictionaryAsync(g => g.Id, g => g.GameDate);
         var stats = await _context.PlayerStatsCurrent.AsNoTracking().ToListAsync();
+
         if (!stats.Any()) return "Hesaplanacak oyuncu verisi bulunamadı.";
 
-        // Listeleri hazırla
+        // Listeler
         var listLocation = new List<PlayerPerformanceLocation>();
         var listRole = new List<PlayerPerformanceStarter>();
         var listDetailed = new List<PlayerPerformanceDetailed>();
+        var listOverall = new List<PlayerPerformanceOverall>();
+        var listLast5 = new List<PlayerPerformanceLast5>();
 
-        // Oyuncu İsim + Takım Koduna göre grupla
         var playerGroups = stats.GroupBy(x => new { x.PlayerName, x.TeamCode }).ToList();
 
         foreach (var group in playerGroups)
         {
-            var playerName = group.Key.PlayerName;
-            var teamCode = group.Key.TeamCode;
+            string name = group.Key.PlayerName;
+            string team = group.Key.TeamCode;
             var allGames = group.ToList();
 
-            // --- A) LOCATION TABLOSU (Home / Away) ---
-            var homeGames = allGames.Where(x => x.GameId.EndsWith(teamCode)).ToList();
-            var awayGames = allGames.Where(x => !x.GameId.EndsWith(teamCode)).ToList();
+            // 1. LOCATION (Home / Away)
+            var homeGames = allGames.Where(x => x.GameId.EndsWith(team)).ToList();
+            var awayGames = allGames.Where(x => !x.GameId.EndsWith(team)).ToList();
+            if (homeGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, homeGames, p => p.Location = "Home"));
+            if (awayGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, awayGames, p => p.Location = "Away"));
 
-            if (homeGames.Any()) listLocation.Add(Calc<PlayerPerformanceLocation>(playerName, teamCode, homeGames, p => p.Location = "Home"));
-            if (awayGames.Any()) listLocation.Add(Calc<PlayerPerformanceLocation>(playerName, teamCode, awayGames, p => p.Location = "Away"));
-
-            // --- B) ROLE TABLOSU (Starter / Bench) ---
+            // 2. ROLE (Starter / Bench)
             var starterGames = allGames.Where(x => x.IsStarter).ToList();
             var benchGames = allGames.Where(x => !x.IsStarter).ToList();
+            if (starterGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, starterGames, p => p.Role = "Starter"));
+            if (benchGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, benchGames, p => p.Role = "Bench"));
 
-            if (starterGames.Any()) listRole.Add(Calc<PlayerPerformanceStarter>(playerName, teamCode, starterGames, p => p.Role = "Starter"));
-            if (benchGames.Any()) listRole.Add(Calc<PlayerPerformanceStarter>(playerName, teamCode, benchGames, p => p.Role = "Bench"));
-
-            // --- C) DETAILED TABLOSU (Home-Starter / Home-Bench / Away-Starter / Away-Bench) ---
+            // 3. DETAILED (Home-Starter, Home-Bench, Away-Starter, Away-Bench) -- EKSİK OLAN KISIM --
             var homeStart = homeGames.Where(x => x.IsStarter).ToList();
             var homeBench = homeGames.Where(x => !x.IsStarter).ToList();
             var awayStart = awayGames.Where(x => x.IsStarter).ToList();
             var awayBench = awayGames.Where(x => !x.IsStarter).ToList();
 
-            if (homeStart.Any()) listDetailed.Add(Calc<PlayerPerformanceDetailed>(playerName, teamCode, homeStart, p => { p.Location="Home"; p.Role="Starter"; }));
-            if (homeBench.Any()) listDetailed.Add(Calc<PlayerPerformanceDetailed>(playerName, teamCode, homeBench, p => { p.Location="Home"; p.Role="Bench"; }));
-            if (awayStart.Any()) listDetailed.Add(Calc<PlayerPerformanceDetailed>(playerName, teamCode, awayStart, p => { p.Location="Away"; p.Role="Starter"; }));
-            if (awayBench.Any()) listDetailed.Add(Calc<PlayerPerformanceDetailed>(playerName, teamCode, awayBench, p => { p.Location="Away"; p.Role="Bench"; }));
+            if (homeStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeStart, p => { p.Location="Home"; p.Role="Starter"; }));
+            if (homeBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeBench, p => { p.Location="Home"; p.Role="Bench"; }));
+            if (awayStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayStart, p => { p.Location="Away"; p.Role="Starter"; }));
+            if (awayBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayBench, p => { p.Location="Away"; p.Role="Bench"; }));
+
+            // 4. OVERALL (Tüm Sezon)
+            listOverall.Add(CalcPlayer<PlayerPerformanceOverall>(name, team, allGames, null));
+
+            // 5. LAST 5 GAMES
+            var last5 = allGames
+                .Select(p => new { Stat = p, Date = gameDates.ContainsKey(p.GameId) ? gameDates[p.GameId] : DateTime.MinValue })
+                .OrderByDescending(x => x.Date)
+                .Take(5)
+                .Select(x => x.Stat)
+                .ToList();
+
+            if (last5.Any()) listLast5.Add(CalcPlayer<PlayerPerformanceLast5>(name, team, last5, null));
         }
 
-        // Hepsini kaydet
+        // Toplu Kayıt
         await _context.PlayerPerformancesByLocation.AddRangeAsync(listLocation);
         await _context.PlayerPerformancesByRole.AddRangeAsync(listRole);
-        await _context.PlayerPerformancesDetailed.AddRangeAsync(listDetailed);
+        await _context.PlayerPerformancesDetailed.AddRangeAsync(listDetailed); // <-- Artık ekliyor
+        await _context.PlayerPerformancesOverall.AddRangeAsync(listOverall);
+        await _context.PlayerPerformancesLast5.AddRangeAsync(listLast5);
+        
         await _context.SaveChangesAsync();
 
-        return $"Oyuncu analizi tamamlandı. Toplam {listLocation.Count + listRole.Count + listDetailed.Count} satır veri işlendi.";
+        return $"Oyuncu analizi tamamlandı. Detailed({listDetailed.Count}) satır dahil tüm veriler güncellendi.";
     }
 
-    // --- GENERIC OYUNCU HESAPLAMA MOTORU ---
-    private T Calc<T>(string name, string team, List<PlayerStatCurrent> games, Action<T> setExtraProps) where T : PlayerPerformanceBase, new()
+    // --- GENERIC HESAPLAMA MOTORLARI ---
+
+    private T CalcPlayer<T>(string name, string team, List<PlayerStatCurrent> games, Action<T>? setExtraProps) where T : PlayerPerformanceBase, new()
     {
         int gp = games.Count;
-        var p = new T
-        {
-            PlayerName = name,
-            TeamCode = team,
-            GamesPlayed = gp
-        };
+        var p = new T { PlayerName = name, TeamCode = team, GamesPlayed = gp };
+        if (setExtraProps != null) setExtraProps(p);
 
-        // Ekstra özellikleri (Role, Location) ata
-        setExtraProps(p);
-
-        // Toplam Değişkenleri
         double sumMp=0, sumPts=0, sumFgm=0, sumFga=0, sumFg3m=0, sumFg3a=0, sumFtm=0, sumFta=0;
         double sumOrb=0, sumDrb=0, sumTrb=0, sumAst=0, sumStl=0, sumBlk=0, sumTov=0, sumPf=0, sumPm=0;
-        
-        // Advanced Stats Toplamları
         double sumTs=0, sumEfg=0, sumUsg=0, sumOrtg=0, sumDrtg=0, sumBpm=0;
 
         foreach (var g in games)
         {
-            sumMp += ConvertMpToDouble(g.MP);
-            sumPts += g.Pts;
-            sumFgm += g.Fgm; sumFga += g.Fga;
-            sumFg3m += g.Fg3m; sumFg3a += g.Fg3a;
-            sumFtm += g.Ftm; sumFta += g.Fta;
-            sumOrb += g.Orb; sumDrb += g.Drb; sumTrb += g.Trb;
-            sumAst += g.Ast; sumStl += g.Stl; sumBlk += g.Blk;
-            sumTov += g.Tov; sumPf += g.Pf; sumPm += g.PlusMinus;
-
-            // Advanced
-            sumTs += g.TsPct; sumEfg += g.EfgPct; sumUsg += g.UsgPct;
-            sumOrtg += g.ORtg; sumDrtg += g.DRtg; sumBpm += g.Bpm;
+            sumMp += ConvertMpToDouble(g.MP); sumPts += g.Pts;
+            sumFgm += g.Fgm; sumFga += g.Fga; sumFg3m += g.Fg3m; sumFg3a += g.Fg3a;
+            sumFtm += g.Ftm; sumFta += g.Fta; sumOrb += g.Orb; sumDrb += g.Drb; sumTrb += g.Trb;
+            sumAst += g.Ast; sumStl += g.Stl; sumBlk += g.Blk; sumTov += g.Tov; sumPf += g.Pf; sumPm += g.PlusMinus;
+            sumTs += g.TsPct; sumEfg += g.EfgPct; sumUsg += g.UsgPct; sumOrtg += g.ORtg; sumDrtg += g.DRtg; sumBpm += g.Bpm;
         }
 
-        // --- ORTALAMALARI HESAPLA ---
-        p.MpAvg = Math.Round(sumMp/gp, 1);
-        p.PtsAvg = Math.Round(sumPts/gp, 1);
-        
-        p.FgmAvg = Math.Round(sumFgm/gp, 1); p.FgaAvg = Math.Round(sumFga/gp, 1);
-        p.FgPct = sumFga>0 ? Math.Round((sumFgm/sumFga)*100, 1) : 0;
-
-        p.Fg3mAvg = Math.Round(sumFg3m/gp, 1); p.Fg3aAvg = Math.Round(sumFg3a/gp, 1);
-        p.Fg3Pct = sumFg3a>0 ? Math.Round((sumFg3m/sumFg3a)*100, 1) : 0;
-
-        // 2 Sayılık
-        p.Fg2mAvg = Math.Round((sumFgm-sumFg3m)/gp, 1); 
-        p.Fg2aAvg = Math.Round((sumFga-sumFg3a)/gp, 1);
-        double fga2 = sumFga - sumFg3a;
-        p.Fg2Pct = fga2>0 ? Math.Round(((sumFgm-sumFg3m)/fga2)*100, 1) : 0;
-
-        p.FtmAvg = Math.Round(sumFtm/gp, 1); p.FtaAvg = Math.Round(sumFta/gp, 1);
-        p.FtPct = sumFta>0 ? Math.Round((sumFtm/sumFta)*100, 1) : 0;
-
+        p.MpAvg = Math.Round(sumMp/gp, 1); p.PtsAvg = Math.Round(sumPts/gp, 1);
+        p.FgmAvg = Math.Round(sumFgm/gp, 1); p.FgaAvg = Math.Round(sumFga/gp, 1); p.FgPct = sumFga>0 ? Math.Round((sumFgm/sumFga)*100, 1) : 0;
+        p.Fg3mAvg = Math.Round(sumFg3m/gp, 1); p.Fg3aAvg = Math.Round(sumFg3a/gp, 1); p.Fg3Pct = sumFg3a>0 ? Math.Round((sumFg3m/sumFg3a)*100, 1) : 0;
+        p.Fg2mAvg = Math.Round((sumFgm-sumFg3m)/gp, 1); p.Fg2aAvg = Math.Round((sumFga-sumFg3a)/gp, 1);
+        double fga2 = sumFga - sumFg3a; p.Fg2Pct = fga2>0 ? Math.Round(((sumFgm-sumFg3m)/fga2)*100, 1) : 0;
+        p.FtmAvg = Math.Round(sumFtm/gp, 1); p.FtaAvg = Math.Round(sumFta/gp, 1); p.FtPct = sumFta>0 ? Math.Round((sumFtm/sumFta)*100, 1) : 0;
         p.OrbAvg = Math.Round(sumOrb/gp, 1); p.DrbAvg = Math.Round(sumDrb/gp, 1); p.TrbAvg = Math.Round(sumTrb/gp, 1);
         p.AstAvg = Math.Round(sumAst/gp, 1); p.StlAvg = Math.Round(sumStl/gp, 1); p.BlkAvg = Math.Round(sumBlk/gp, 1);
-        p.TovAvg = Math.Round(sumTov/gp, 1); p.PfAvg = Math.Round(sumPf/gp, 1); 
-        p.PlusMinusAvg = Math.Round(sumPm/gp, 1);
-
-        // --- ADVANCED STATS ORTALAMALARI (Eğer PlayerPerformanceBase'de alanlar yoksa burası hata verir) ---
-        // Not: BBR verileri %'leri 0.583 şeklinde verir. Biz 100 ile çarpmadan direkt ortalama alabiliriz veya x100 yapabiliriz.
-        // Genelde BBR'de görünen: 58.3. Scraper'dan nasıl geldiğine bağlı. Biz direkt ortalama alalım.
-        p.TsPctAvg = Math.Round(sumTs/gp, 3);
-        p.EfgPctAvg = Math.Round(sumEfg/gp, 3);
-        p.UsgPctAvg = Math.Round(sumUsg/gp, 1);
-        p.ORtgAvg = Math.Round(sumOrtg/gp, 1);
-        p.DRtgAvg = Math.Round(sumDrtg/gp, 1);
-        p.BpmAvg = Math.Round(sumBpm/gp, 1);
+        p.TovAvg = Math.Round(sumTov/gp, 1); p.PfAvg = Math.Round(sumPf/gp, 1); p.PlusMinusAvg = Math.Round(sumPm/gp, 1);
+        
+        p.TsPctAvg = Math.Round(sumTs/gp, 3); p.EfgPctAvg = Math.Round(sumEfg/gp, 3); p.UsgPctAvg = Math.Round(sumUsg/gp, 1);
+        p.ORtgAvg = Math.Round(sumOrtg/gp, 1); p.DRtgAvg = Math.Round(sumDrtg/gp, 1); p.BpmAvg = Math.Round(sumBpm/gp, 1);
 
         return p;
     }
 
-    // --- YARDIMCI METODLAR ---
-    private TeamPerformance CalculateTeamStats(string teamCode, string location, List<GameCurrent> games)
+    private T CalcTeam<T>(string teamCode, List<GameCurrent> games, Action<T>? setExtraProps) where T : TeamPerformanceBase, new()
     {
-        var p = new TeamPerformance
+        var p = new T { TeamCode = teamCode, GamesPlayed = games.Count };
+        if (setExtraProps != null) setExtraProps(p);
+
+        double sOwnPts=0, sOwnFgm=0, sOwnFga=0, sOwnFg3m=0, sOwnFg3a=0, sOwnFtm=0, sOwnFta=0, sOwnAst=0, sOwnStl=0, sOwnBlk=0, sOwnTov=0, sOwnPf=0;
+        double sOppPts=0, sOppFgm=0, sOppFga=0, sOppFg3m=0, sOppFg3a=0, sOppFtm=0, sOppFta=0, sOppAst=0, sOppStl=0, sOppBlk=0, sOppTov=0, sOppPf=0;
+
+        foreach (var g in games)
         {
-            TeamCode = teamCode,
-            Location = location,
-            GamesPlayed = games.Count
-        };
-
-        double sumOwnPts = 0, sumOppPts = 0;
-        double sumOwnFgm = 0, sumOwnFga = 0, sumOwnFg3m = 0, sumOwnFg3a = 0;
-        double sumOwnFtm = 0, sumOwnFta = 0;
-        double sumOwnAst = 0, sumOwnStl = 0, sumOwnBlk = 0, sumOwnTov = 0, sumOwnPf = 0;
-
-        double sumOppFgm = 0, sumOppFga = 0, sumOppFg3m = 0, sumOppFg3a = 0;
-        double sumOppFtm = 0, sumOppFta = 0;
-        double sumOppAst = 0, sumOppStl = 0, sumOppBlk = 0, sumOppTov = 0, sumOppPf = 0;
-
-        foreach (var game in games)
-        {
-            if (location == "Home")
-            {
-                sumOwnPts += game.HomeScore; sumOwnFgm += game.HomeFgm; sumOwnFga += game.HomeFga;
-                sumOwnFg3m += game.HomeFg3m; sumOwnFg3a += game.HomeFg3a; sumOwnFtm += game.HomeFtm; sumOwnFta += game.HomeFta;
-                sumOwnAst += game.HomeAst; sumOwnStl += game.HomeStl; sumOwnBlk += game.HomeBlk; sumOwnTov += game.HomeTov; sumOwnPf += game.HomePf;
-
-                sumOppPts += game.AwayScore; sumOppFgm += game.AwayFgm; sumOppFga += game.AwayFga;
-                sumOppFg3m += game.AwayFg3m; sumOppFg3a += game.AwayFg3a; sumOppFtm += game.AwayFtm; sumOppFta += game.AwayFta;
-                sumOppAst += game.AwayAst; sumOppStl += game.AwayStl; sumOppBlk += game.AwayBlk; sumOppTov += game.AwayTov; sumOppPf += game.AwayPf;
-            }
-            else 
-            {
-                sumOwnPts += game.AwayScore; sumOwnFgm += game.AwayFgm; sumOwnFga += game.AwayFga;
-                sumOwnFg3m += game.AwayFg3m; sumOwnFg3a += game.AwayFg3a; sumOwnFtm += game.AwayFtm; sumOwnFta += game.AwayFta;
-                sumOwnAst += game.AwayAst; sumOwnStl += game.AwayStl; sumOwnBlk += game.AwayBlk; sumOwnTov += game.AwayTov; sumOwnPf += game.AwayPf;
-
-                sumOppPts += game.HomeScore; sumOppFgm += game.HomeFgm; sumOppFga += game.HomeFga;
-                sumOppFg3m += game.HomeFg3m; sumOppFg3a += game.HomeFg3a; sumOppFtm += game.HomeFtm; sumOppFta += game.HomeFta;
-                sumOppAst += game.HomeAst; sumOppStl += game.HomeStl; sumOppBlk += game.HomeBlk; sumOppTov += game.HomeTov; sumOppPf += game.HomePf;
+            bool isHome = g.HomeTeamCode == teamCode;
+            if (isHome) {
+                sOwnPts+=g.HomeScore; sOwnFgm+=g.HomeFgm; sOwnFga+=g.HomeFga; sOwnFg3m+=g.HomeFg3m; sOwnFg3a+=g.HomeFg3a; sOwnFtm+=g.HomeFtm; sOwnFta+=g.HomeFta; sOwnAst+=g.HomeAst; sOwnStl+=g.HomeStl; sOwnBlk+=g.HomeBlk; sOwnTov+=g.HomeTov; sOwnPf+=g.HomePf;
+                sOppPts+=g.AwayScore; sOppFgm+=g.AwayFgm; sOppFga+=g.AwayFga; sOppFg3m+=g.AwayFg3m; sOppFg3a+=g.AwayFg3a; sOppFtm+=g.AwayFtm; sOppFta+=g.AwayFta; sOppAst+=g.AwayAst; sOppStl+=g.AwayStl; sOppBlk+=g.AwayBlk; sOppTov+=g.AwayTov; sOppPf+=g.AwayPf;
+            } else {
+                sOwnPts+=g.AwayScore; sOwnFgm+=g.AwayFgm; sOwnFga+=g.AwayFga; sOwnFg3m+=g.AwayFg3m; sOwnFg3a+=g.AwayFg3a; sOwnFtm+=g.AwayFtm; sOwnFta+=g.AwayFta; sOwnAst+=g.AwayAst; sOwnStl+=g.AwayStl; sOwnBlk+=g.AwayBlk; sOwnTov+=g.AwayTov; sOwnPf+=g.AwayPf;
+                sOppPts+=g.HomeScore; sOppFgm+=g.HomeFgm; sOppFga+=g.HomeFga; sOppFg3m+=g.HomeFg3m; sOppFg3a+=g.HomeFg3a; sOppFtm+=g.HomeFtm; sOppFta+=g.HomeFta; sOppAst+=g.HomeAst; sOppStl+=g.HomeStl; sOppBlk+=g.HomeBlk; sOppTov+=g.HomeTov; sOppPf+=g.HomePf;
             }
         }
 
         int gp = games.Count;
-        p.OwnPtsAvg = Math.Round(sumOwnPts / gp, 1);
-        p.OwnFgmAvg = Math.Round(sumOwnFgm / gp, 1); p.OwnFgaAvg = Math.Round(sumOwnFga / gp, 1);
-        p.OwnFgPct = sumOwnFga > 0 ? Math.Round((sumOwnFgm / sumOwnFga) * 100, 1) : 0;
-        p.Own3PmAvg = Math.Round(sumOwnFg3m / gp, 1); p.Own3PaAvg = Math.Round(sumOwnFg3a / gp, 1);
-        p.Own3PPct = sumOwnFg3a > 0 ? Math.Round((sumOwnFg3m / sumOwnFg3a) * 100, 1) : 0;
-        p.Own2PmAvg = Math.Round((sumOwnFgm - sumOwnFg3m) / gp, 1); p.Own2PaAvg = Math.Round((sumOwnFga - sumOwnFg3a) / gp, 1);
-        double own2PaTotal = sumOwnFga - sumOwnFg3a;
-        p.Own2PPct = own2PaTotal > 0 ? Math.Round(((sumOwnFgm - sumOwnFg3m) / own2PaTotal) * 100, 1) : 0;
-        p.OwnFtmAvg = Math.Round(sumOwnFtm / gp, 1); p.OwnFtaAvg = Math.Round(sumOwnFta / gp, 1);
-        p.OwnFtPct = sumOwnFta > 0 ? Math.Round((sumOwnFtm / sumOwnFta) * 100, 1) : 0;
-        p.OwnAstAvg = Math.Round(sumOwnAst / gp, 1); p.OwnStlAvg = Math.Round(sumOwnStl / gp, 1); p.OwnBlkAvg = Math.Round(sumOwnBlk / gp, 1);
-        p.OwnTovAvg = Math.Round(sumOwnTov / gp, 1); p.OwnPfAvg = Math.Round(sumOwnPf / gp, 1);
+        p.OwnPtsAvg=Math.Round(sOwnPts/gp,1); p.OwnFgmAvg=Math.Round(sOwnFgm/gp,1); p.OwnFgaAvg=Math.Round(sOwnFga/gp,1); p.OwnFgPct=sOwnFga>0?Math.Round((sOwnFgm/sOwnFga)*100,1):0;
+        p.Own3PmAvg=Math.Round(sOwnFg3m/gp,1); p.Own3PaAvg=Math.Round(sOwnFg3a/gp,1); p.Own3PPct=sOwnFg3a>0?Math.Round((sOwnFg3m/sOwnFg3a)*100,1):0;
+        p.Own2PmAvg=Math.Round((sOwnFgm-sOwnFg3m)/gp,1); p.Own2PaAvg=Math.Round((sOwnFga-sOwnFg3a)/gp,1); p.Own2PPct=(sOwnFga-sOwnFg3a)>0?Math.Round(((sOwnFgm-sOwnFg3m)/(sOwnFga-sOwnFg3a))*100,1):0;
+        p.OwnFtmAvg=Math.Round(sOwnFtm/gp,1); p.OwnFtaAvg=Math.Round(sOwnFta/gp,1); p.OwnFtPct=sOwnFta>0?Math.Round((sOwnFtm/sOwnFta)*100,1):0;
+        p.OwnAstAvg=Math.Round(sOwnAst/gp,1); p.OwnStlAvg=Math.Round(sOwnStl/gp,1); p.OwnBlkAvg=Math.Round(sOwnBlk/gp,1); p.OwnTovAvg=Math.Round(sOwnTov/gp,1); p.OwnPfAvg=Math.Round(sOwnPf/gp,1);
 
-        p.OppPtsAvg = Math.Round(sumOppPts / gp, 1);
-        p.OppFgmAvg = Math.Round(sumOppFgm / gp, 1); p.OppFgaAvg = Math.Round(sumOppFga / gp, 1);
-        p.OppFgPct = sumOppFga > 0 ? Math.Round((sumOppFgm / sumOppFga) * 100, 1) : 0;
-        p.Opp3PmAvg = Math.Round(sumOppFg3m / gp, 1); p.Opp3PaAvg = Math.Round(sumOppFg3a / gp, 1);
-        p.Opp3PPct = sumOppFg3a > 0 ? Math.Round((sumOppFg3m / sumOppFg3a) * 100, 1) : 0;
-        p.Opp2PmAvg = Math.Round((sumOppFgm - sumOppFg3m) / gp, 1); p.Opp2PaAvg = Math.Round((sumOppFga - sumOppFg3a) / gp, 1);
-        double opp2PaTotal = sumOppFga - sumOppFg3a;
-        p.Opp2PPct = opp2PaTotal > 0 ? Math.Round(((sumOppFgm - sumOppFg3m) / opp2PaTotal) * 100, 1) : 0;
-        p.OppFtmAvg = Math.Round(sumOppFtm / gp, 1); p.OppFtaAvg = Math.Round(sumOppFta / gp, 1);
-        p.OppFtPct = sumOppFta > 0 ? Math.Round((sumOppFtm / sumOppFta) * 100, 1) : 0;
-        p.OppAstAvg = Math.Round(sumOppAst / gp, 1); p.OppStlAvg = Math.Round(sumOppStl / gp, 1); p.OppBlkAvg = Math.Round(sumOppBlk / gp, 1);
-        p.OppTovAvg = Math.Round(sumOppTov / gp, 1); p.OppPfAvg = Math.Round(sumOppPf / gp, 1);
+        p.OppPtsAvg=Math.Round(sOppPts/gp,1); p.OppFgmAvg=Math.Round(sOppFgm/gp,1); p.OppFgaAvg=Math.Round(sOppFga/gp,1); p.OppFgPct=sOppFga>0?Math.Round((sOppFgm/sOppFga)*100,1):0;
+        p.Opp3PmAvg=Math.Round(sOppFg3m/gp,1); p.Opp3PaAvg=Math.Round(sOppFg3a/gp,1); p.Opp3PPct=sOppFg3a>0?Math.Round((sOppFg3m/sOppFg3a)*100,1):0;
+        p.Opp2PmAvg=Math.Round((sOppFgm-sOppFg3m)/gp,1); p.Opp2PaAvg=Math.Round((sOppFga-sOppFg3a)/gp,1); p.Opp2PPct=(sOppFga-sOppFg3a)>0?Math.Round(((sOppFgm-sOppFg3m)/(sOppFga-sOppFg3a))*100,1):0;
+        p.OppFtmAvg=Math.Round(sOppFtm/gp,1); p.OppFtaAvg=Math.Round(sOppFta/gp,1); p.OppFtPct=sOppFta>0?Math.Round((sOppFtm/sOppFta)*100,1):0;
+        p.OppAstAvg=Math.Round(sOppAst/gp,1); p.OppStlAvg=Math.Round(sOppStl/gp,1); p.OppBlkAvg=Math.Round(sOppBlk/gp,1); p.OppTovAvg=Math.Round(sOppTov/gp,1); p.OppPfAvg=Math.Round(sOppPf/gp,1);
 
         return p;
     }
@@ -265,13 +224,6 @@ public class AnalysisService
     {
         if (string.IsNullOrEmpty(mpStr)) return 0;
         var parts = mpStr.Split(':');
-        if (parts.Length == 2)
-        {
-            if (double.TryParse(parts[0], out double min) && double.TryParse(parts[1], out double sec))
-            {
-                return min + (sec / 60.0);
-            }
-        }
-        return 0;
+        return parts.Length == 2 && double.TryParse(parts[0], out double m) && double.TryParse(parts[1], out double s) ? m + (s/60.0) : 0;
     }
 }

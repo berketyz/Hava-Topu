@@ -1,20 +1,30 @@
 namespace hava_topu.API.Data.Entities;
 
-// 1. MEVCUT: Sadece İç Saha / Deplasman
+// 1. İÇ SAHA / DEPLASMAN ANALİZİ
 public class PlayerPerformanceLocation : PlayerPerformanceBase
 {
-    public string Location { get; set; } // "Home" - "Away"
+    public string Location { get; set; } 
 }
 
-// 2. YENİ: Sadece İlk 5 / Yedek
+// 2. ROL ANALİZİ (İLK 5 / YEDEK)
 public class PlayerPerformanceStarter : PlayerPerformanceBase
 {
-    public string Role { get; set; } // "Starter" - "Bench"
+    public string Role { get; set; } 
 }
 
-// 3. YENİ: Hepsi Bir Arada (En Detaylı)
+// 3. DETAYLI ANALİZ
 public class PlayerPerformanceDetailed : PlayerPerformanceBase
 {
-    public string Location { get; set; } // "Home" - "Away"
-    public string Role { get; set; }     // "Starter" - "Bench"
+    public string Location { get; set; } 
+    public string Role { get; set; }     
+}
+
+// 4. SEZON GENEL ORTALAMASI
+public class PlayerPerformanceOverall : PlayerPerformanceBase
+{
+}
+
+// 5. SON 5 MAÇ PERFORMANSI
+public class PlayerPerformanceLast5 : PlayerPerformanceBase
+{
 }

@@ -7,20 +7,26 @@ public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-    // GÜNCEL MAÇLAR VE OYUNCULAR
+    // --- 1. HAM MAÇ VERİLERİ ---
     public DbSet<GameCurrent> GamesCurrent { get; set; }
     public DbSet<PlayerStatCurrent> PlayerStatsCurrent { get; set; }
     
-    // ANALİZ TABLOLARI
-    public DbSet<TeamPerformance> TeamPerformances { get; set; }
-    public DbSet<PlayerPerformanceLocation> PlayerPerformancesByLocation { get; set; }
-    public DbSet<PlayerPerformanceStarter> PlayerPerformancesByRole { get; set; }
-    public DbSet<PlayerPerformanceDetailed> PlayerPerformancesDetailed { get; set; }
-
-    // MASTER VERİLER
+    // --- 2. MASTER TABLOLAR ---
     public DbSet<Player> Players { get; set; }
     public DbSet<TeamStanding> TeamStandings { get; set; }
     
-    // (PlayerStatQuarterly durabilir, henüz kullanmıyoruz ama zararı yok)
+    // --- 3. TAKIM ANALİZLERİ ---
+    public DbSet<TeamPerformance> TeamPerformances { get; set; } // Home/Away
+    public DbSet<TeamPerformanceOverall> TeamPerformancesOverall { get; set; } // Genel
+    public DbSet<TeamPerformanceLast5> TeamPerformancesLast5 { get; set; } // Son 5 Maç
+
+    // --- 4. OYUNCU ANALİZLERİ ---
+    public DbSet<PlayerPerformanceLocation> PlayerPerformancesByLocation { get; set; } // Home/Away
+    public DbSet<PlayerPerformanceStarter> PlayerPerformancesByRole { get; set; } // Starter/Bench
+    public DbSet<PlayerPerformanceDetailed> PlayerPerformancesDetailed { get; set; } // Detaylı
+    public DbSet<PlayerPerformanceOverall> PlayerPerformancesOverall { get; set; } // Genel
+    public DbSet<PlayerPerformanceLast5> PlayerPerformancesLast5 { get; set; } // Son 5 Maç
+
+    // (Henüz kullanmadığımız ama altyapı olarak duran tablo)
     public DbSet<PlayerStatQuarterly> PlayerStatsQuarterly { get; set; }
 }
