@@ -18,5 +18,11 @@ public class AppDbContext : DbContext
     public DbSet<PlayerPerformanceDetailed> PlayerPerformancesDetailed { get; set; }
 
     public DbSet<PlayerStatQuarterly> PlayerStatsQuarterly { get; set; }
+
+    public DbSet<Player> Players { get; set; } // <-- YENİ
+    public DbSet<TeamStanding> TeamStandings { get; set; }
+
+    public DbSet<TeamSeasonStat> TeamSeasonStats { get; set; }
+    public DbSet<PlayerSeasonStat> PlayerSeasonStats { get; set; }
 }
 

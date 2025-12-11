@@ -8,7 +8,8 @@ public abstract class PlayerStatsBase
     public int Id { get; set; } 
     public string GameId { get; set; } 
     public string TeamCode { get; set; }
-    public string PlayerName { get; set; }
+    public string PlayerName { get; set; } 
+    public int PlayerId { get; set; }
     public string MP { get; set; } 
     public bool IsStarter { get; set; }
 

@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace hava_topu.API.Migrations
 {
     /// <inheritdoc />
-    public partial class HugeUpdate3 : Migration
+    public partial class FinalStructure : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -111,7 +111,13 @@ namespace hava_topu.API.Migrations
                     BlkAvg = table.Column<double>(type: "double precision", nullable: false),
                     TovAvg = table.Column<double>(type: "double precision", nullable: false),
                     PfAvg = table.Column<double>(type: "double precision", nullable: false),
-                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false)
+                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false),
+                    TsPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    EfgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    UsgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    ORtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    DRtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    BpmAvg = table.Column<double>(type: "double precision", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -150,7 +156,13 @@ namespace hava_topu.API.Migrations
                     BlkAvg = table.Column<double>(type: "double precision", nullable: false),
                     TovAvg = table.Column<double>(type: "double precision", nullable: false),
                     PfAvg = table.Column<double>(type: "double precision", nullable: false),
-                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false)
+                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false),
+                    TsPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    EfgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    UsgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    ORtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    DRtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    BpmAvg = table.Column<double>(type: "double precision", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -190,11 +202,83 @@ namespace hava_topu.API.Migrations
                     BlkAvg = table.Column<double>(type: "double precision", nullable: false),
                     TovAvg = table.Column<double>(type: "double precision", nullable: false),
                     PfAvg = table.Column<double>(type: "double precision", nullable: false),
-                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false)
+                    PlusMinusAvg = table.Column<double>(type: "double precision", nullable: false),
+                    TsPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    EfgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    UsgPctAvg = table.Column<double>(type: "double precision", nullable: false),
+                    ORtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    DRtgAvg = table.Column<double>(type: "double precision", nullable: false),
+                    BpmAvg = table.Column<double>(type: "double precision", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PlayerPerformancesDetailed", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Players",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    BbrId = table.Column<string>(type: "text", nullable: false),
+                    FullName = table.Column<string>(type: "text", nullable: false),
+                    Position = table.Column<string>(type: "text", nullable: true),
+                    Height = table.Column<string>(type: "text", nullable: true),
+                    Weight = table.Column<string>(type: "text", nullable: true),
+                    BirthDate = table.Column<string>(type: "text", nullable: true),
+                    Shoots = table.Column<string>(type: "text", nullable: true),
+                    CurrentTeamCode = table.Column<string>(type: "text", nullable: true),
+                    JerseyNumber = table.Column<string>(type: "text", nullable: true),
+                    NeedsProfileUpdate = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Players", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlayerSeasonStats",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Season = table.Column<int>(type: "integer", nullable: false),
+                    PlayerId = table.Column<int>(type: "integer", nullable: true),
+                    BbrId = table.Column<string>(type: "text", nullable: false),
+                    PlayerName = table.Column<string>(type: "text", nullable: false),
+                    Age = table.Column<string>(type: "text", nullable: false),
+                    Team = table.Column<string>(type: "text", nullable: false),
+                    Pos = table.Column<string>(type: "text", nullable: false),
+                    G = table.Column<int>(type: "integer", nullable: false),
+                    GS = table.Column<int>(type: "integer", nullable: false),
+                    MP = table.Column<double>(type: "double precision", nullable: false),
+                    Fgm = table.Column<double>(type: "double precision", nullable: false),
+                    Fga = table.Column<double>(type: "double precision", nullable: false),
+                    FgPct = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3m = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3a = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3Pct = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2m = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2a = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2Pct = table.Column<double>(type: "double precision", nullable: false),
+                    EfgPct = table.Column<double>(type: "double precision", nullable: false),
+                    Ftm = table.Column<double>(type: "double precision", nullable: false),
+                    Fta = table.Column<double>(type: "double precision", nullable: false),
+                    FtPct = table.Column<double>(type: "double precision", nullable: false),
+                    Orb = table.Column<double>(type: "double precision", nullable: false),
+                    Drb = table.Column<double>(type: "double precision", nullable: false),
+                    Trb = table.Column<double>(type: "double precision", nullable: false),
+                    Ast = table.Column<double>(type: "double precision", nullable: false),
+                    Stl = table.Column<double>(type: "double precision", nullable: false),
+                    Blk = table.Column<double>(type: "double precision", nullable: false),
+                    Tov = table.Column<double>(type: "double precision", nullable: false),
+                    Pf = table.Column<double>(type: "double precision", nullable: false),
+                    Pts = table.Column<double>(type: "double precision", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlayerSeasonStats", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -206,6 +290,7 @@ namespace hava_topu.API.Migrations
                     GameId = table.Column<string>(type: "text", nullable: false),
                     TeamCode = table.Column<string>(type: "text", nullable: false),
                     PlayerName = table.Column<string>(type: "text", nullable: false),
+                    PlayerId = table.Column<int>(type: "integer", nullable: false),
                     MP = table.Column<string>(type: "text", nullable: false),
                     IsStarter = table.Column<bool>(type: "boolean", nullable: false),
                     Fgm = table.Column<int>(type: "integer", nullable: false),
@@ -316,6 +401,66 @@ namespace hava_topu.API.Migrations
                 {
                     table.PrimaryKey("PK_TeamPerformances", x => x.Id);
                 });
+
+            migrationBuilder.CreateTable(
+                name: "TeamSeasonStats",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Season = table.Column<int>(type: "integer", nullable: false),
+                    TeamCode = table.Column<string>(type: "text", nullable: false),
+                    Fgm = table.Column<double>(type: "double precision", nullable: false),
+                    Fga = table.Column<double>(type: "double precision", nullable: false),
+                    FgPct = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3m = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3a = table.Column<double>(type: "double precision", nullable: false),
+                    Fg3Pct = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2m = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2a = table.Column<double>(type: "double precision", nullable: false),
+                    Fg2Pct = table.Column<double>(type: "double precision", nullable: false),
+                    Ftm = table.Column<double>(type: "double precision", nullable: false),
+                    Fta = table.Column<double>(type: "double precision", nullable: false),
+                    FtPct = table.Column<double>(type: "double precision", nullable: false),
+                    Orb = table.Column<double>(type: "double precision", nullable: false),
+                    Drb = table.Column<double>(type: "double precision", nullable: false),
+                    Trb = table.Column<double>(type: "double precision", nullable: false),
+                    Ast = table.Column<double>(type: "double precision", nullable: false),
+                    Stl = table.Column<double>(type: "double precision", nullable: false),
+                    Blk = table.Column<double>(type: "double precision", nullable: false),
+                    Tov = table.Column<double>(type: "double precision", nullable: false),
+                    Pf = table.Column<double>(type: "double precision", nullable: false),
+                    Pts = table.Column<double>(type: "double precision", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TeamSeasonStats", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TeamStandings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    ScrapeDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Season = table.Column<int>(type: "integer", nullable: false),
+                    Conference = table.Column<string>(type: "text", nullable: false),
+                    Rank = table.Column<int>(type: "integer", nullable: false),
+                    TeamName = table.Column<string>(type: "text", nullable: false),
+                    TeamCode = table.Column<string>(type: "text", nullable: false),
+                    Wins = table.Column<int>(type: "integer", nullable: false),
+                    Losses = table.Column<int>(type: "integer", nullable: false),
+                    WinPct = table.Column<double>(type: "double precision", nullable: false),
+                    GamesBehind = table.Column<double>(type: "double precision", nullable: false),
+                    PointsPerGame = table.Column<double>(type: "double precision", nullable: false),
+                    OppPointsPerGame = table.Column<double>(type: "double precision", nullable: false),
+                    Streak = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TeamStandings", x => x.Id);
+                });
         }
 
         /// <inheritdoc />
@@ -334,6 +479,12 @@ namespace hava_topu.API.Migrations
                 name: "PlayerPerformancesDetailed");
 
             migrationBuilder.DropTable(
+                name: "Players");
+
+            migrationBuilder.DropTable(
+                name: "PlayerSeasonStats");
+
+            migrationBuilder.DropTable(
                 name: "PlayerStatsCurrent");
 
             migrationBuilder.DropTable(
@@ -341,6 +492,12 @@ namespace hava_topu.API.Migrations
 
             migrationBuilder.DropTable(
                 name: "TeamPerformances");
+
+            migrationBuilder.DropTable(
+                name: "TeamSeasonStats");
+
+            migrationBuilder.DropTable(
+                name: "TeamStandings");
         }
     }
 }
