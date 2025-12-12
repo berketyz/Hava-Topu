@@ -1,39 +1,63 @@
 using hava_topu.API.Data;
 using hava_topu.API.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- 1. SERVİS TANIMLARI ---
+// --- 1. SERVİS TANIMLAMALARI ---
 
-// Veritabanı Bağlantısı
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Controller ve JSON Ayarları (Enum'ları isim olarak göstermek için)
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
-// Controller ve Swagger destekleri
-builder.Services.AddControllers();
+// Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Scraper Servisini ve HttpClient desteğini ekliyoruz
-// (Bu satır servisi sisteme tanıtmaya yeterlidir)
-builder.Services.AddHttpClient<BbrScraperService>();
+// Veritabanı Bağlantısı (Senin Connection String ayarın)
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Servisler (Dependency Injection)
+builder.Services.AddScoped<BbrScraperService>();
 builder.Services.AddScoped<AnalysisService>();
+builder.Services.AddHttpClient();
 
-// --- 2. UYGULAMAYI İNŞA ETME ---
+// *** CORS AYARI (ÇÖZÜM BURADA) ***
+// "AllowAll" politikası ile her yerden gelen isteğe izin veriyoruz (Development için)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()  // React localhost:5173 veya 127.0.0.1 fark etmez
+              .AllowAnyMethod()  // GET, POST, PUT...
+              .AllowAnyHeader(); // Content-Type vs.
+    });
+});
+
 var app = builder.Build();
 
-// --- 3. HTTP İSTEK HATTI (Pipeline) ---
+// --- 2. MIDDLEWARE SIRALAMASI (ÇOK ÖNEMLİ) ---
 
+// Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+// HTTPS Yönlendirmesi (Bazen lokalde sertifika sorunu yaratabilir, hata alırsan yorum satırı yap)
 app.UseHttpsRedirection();
+
+// *** CORS'U AKTİF ETME (UseRouting'den SONRA, UseAuthorization'dan ÖNCE olmalı) ***
+app.UseCors("AllowAll"); 
+
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();
