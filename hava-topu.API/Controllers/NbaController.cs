@@ -134,4 +134,48 @@ public class NbaController : ControllerBase
         // 3. Paketi gönder
         return Ok(new { Game = game, Players = players });
     }
+
+    // 5. TAKIM ÖZEL ENDPOINTLERİ
+    [HttpGet("games/team/{teamCode}")]
+    public async Task<IActionResult> GetGamesByTeam(string teamCode)
+    {
+        var games = await _context.GamesCurrent
+            .AsNoTracking()
+            .Where(g => g.HomeTeamCode == teamCode || g.AwayTeamCode == teamCode)
+            .OrderByDescending(g => g.GameDate)
+            .ToListAsync();
+        return Ok(games);
+    }
+
+    // 6. OYUNCU DETAYI (GAME LOGS)
+    [HttpGet("games/player/{playerSlug}")] // Örn: 'lebron-james' veya ID
+    public async Task<IActionResult> GetPlayerGames(string playerSlug)
+    {
+        // Not: Frontend'den "LeBron James" gibi isim gelebilir, bunu handle edelim.
+        // Veya frontend'den direkt player.Id veya player.PlayerName göndeririz.
+        // En garantisi PlayerName üzerinden gitmek (Player tablosundaki isimle eşleşmeli).
+        
+        // URL'den gelen 'LeBron James' stringi bozulmuş olabilir, decode edelim gerekirse.
+        // Ancak basitçe 'PlayerName' ile arayalım.
+        
+        var logs = await _context.PlayerStatsCurrent
+            .Where(p => p.PlayerName == playerSlug)
+            .OrderByDescending(p => p.GameId) // GameId tarih içerdiği için sıralama işe yarar
+            .Take(82) // Son 82 maç (1 sezon)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return Ok(logs);
+    }
+    
+    // OYUNCU BİO BİLGİSİ (Boy, Kilo, Takım vb.)
+    [HttpGet("player/bio/{playerName}")]
+    public async Task<IActionResult> GetPlayerBio(string playerName)
+    {
+        var player = await _context.Players
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.FullName == playerName);
+            
+        return Ok(player);
+    }
 }
