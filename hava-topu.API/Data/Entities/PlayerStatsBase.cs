@@ -31,7 +31,7 @@ public abstract class PlayerStatsBase
     public int Pts { get; set; } 
     public int PlusMinus { get; set; }
 
-    // YENİ: ADVANCED STATS
+
     public double TsPct { get; set; }  // True Shooting %
     public double EfgPct { get; set; } // Effective FG %
     public double ThreePar { get; set; } // 3P Attempt Rate

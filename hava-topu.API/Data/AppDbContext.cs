@@ -27,6 +27,6 @@ public class AppDbContext : DbContext
     public DbSet<PlayerPerformanceOverall> PlayerPerformancesOverall { get; set; } // Genel
     public DbSet<PlayerPerformanceLast5> PlayerPerformancesLast5 { get; set; } // Son 5 Maç
 
-    // (Henüz kullanmadığımız ama altyapı olarak duran tablo)
+
     public DbSet<PlayerStatQuarterly> PlayerStatsQuarterly { get; set; }
 }

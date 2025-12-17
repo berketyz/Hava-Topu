@@ -130,6 +130,23 @@ public class BbrScraperService
 
     private async Task<bool> ProcessGameAsync(string url, string dateStr, string homeRef, int season)
     {
+
+        DateTime dateCheck = DateTime.ParseExact(dateStr, "yyyyMMdd", null).ToUniversalTime();
+
+        // Veritabanında bu tarihte, bu ev sahibi takımın maçı var mı?
+        // Not: ID'yi oluşturamıyoruz çünkü AwayTeam henüz yok, ama Tarih+EvSahibi yeterli bir Unique anahtardır.
+        bool exists = await _context.GamesCurrent.AnyAsync(x => 
+            x.GameDate.Date == dateCheck.Date && 
+            x.HomeTeamCode == homeRef);
+
+        if (exists)
+        {
+            Console.WriteLine($"      [ATLANDI - DB] {dateStr} - {homeRef} (İstek atılmadı)");
+
+            return false; 
+        }
+
+
         Console.WriteLine($"   -> Maç: {url}");
         string html = await FetchHtmlWithRetryAsync(url);
         if (html.StartsWith("ERROR:")) return false;
@@ -142,16 +159,14 @@ public class BbrScraperService
         if (teamLinks == null || teamLinks.Count < 2) return false;
         string awayRef = teamLinks[0].GetAttributeValue("href", "").Split('/')[2];
         
-        DateTime date = DateTime.ParseExact(dateStr, "yyyyMMdd", null);
-        string customId = $"{date:ddMMyy}_{awayRef}vs{homeRef}";
 
-        if (await _context.GamesCurrent.AnyAsync(x => x.Id == customId)) {
-            Console.WriteLine($"      [ATLANDI] {customId}"); return false; 
-        }
+        string customId = $"{dateStr}_{awayRef}vs{homeRef}";
 
         var game = new GameCurrent
         {
-            Id = customId, GameDate = date.ToUniversalTime(), Season = season.ToString(),
+            Id = customId, 
+            GameDate = dateCheck, 
+            Season = season.ToString(),
             GameType = "Regular", HomeTeamCode = homeRef, AwayTeamCode = awayRef
         };
         
@@ -242,9 +257,7 @@ public class BbrScraperService
         return newPlayer.Id;
     }
 
-    // =========================================================================
-    // 3. OYUNCU BIO GÜNCELLEME (Scrape-Player-Bios)
-    // =========================================================================
+
     public async Task<string> UpdatePlayerBiosAsync()
     {
         var playersToUpdate = await _context.Players.Where(p => p.NeedsProfileUpdate == true).Take(20).ToListAsync();
@@ -296,9 +309,7 @@ public class BbrScraperService
         return $"{successCount} oyuncu güncellendi.";
     }
 
-    // =========================================================================
-    // YARDIMCI METODLAR
-    // =========================================================================
+
     private async Task<string> FetchHtmlWithRetryAsync(string url)
     {
         int r=0; while(r<3){ try{

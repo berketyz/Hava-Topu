@@ -1,8 +1,8 @@
-using hava_topu.API.Data; // AppDbContext için gerekli
+using hava_topu.API.Data; 
 using hava_topu.API.Models;
 using hava_topu.API.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore; // ToListAsync için gerekli
+using Microsoft.EntityFrameworkCore; 
 
 namespace hava_topu.API.Controllers;
 
@@ -12,14 +12,14 @@ public class NbaController : ControllerBase
 {
     private readonly BbrScraperService _scraperService;
     private readonly AnalysisService _analysisService;
-    private readonly AppDbContext _context; // <-- EKSİK OLAN BU SATIRDI
+    private readonly AppDbContext _context;
 
-    // Constructor'a context'i de ekledik
+
     public NbaController(BbrScraperService scraperService, AnalysisService analysisService, AppDbContext context)
     {
         _scraperService = scraperService;
         _analysisService = analysisService;
-        _context = context; // <-- ATAMAYI BURADA YAPTIK
+        _context = context; 
     }
 
     [HttpPost("scrape-standings")]
@@ -54,9 +54,7 @@ public class NbaController : ControllerBase
         return Ok(new { TeamAnalysis = teamResult, PlayerAnalysis = playerResult });
     }
 
-    // =================================================================
-    // GET ENDPOINTS (REACT İÇİN VERİ OKUMA)
-    // =================================================================
+
 
     // 1. TAKIM ANALİZLERİ
     [HttpGet("teams/overall")]
@@ -99,9 +97,6 @@ public class NbaController : ControllerBase
         return Ok(data);
     }
 
-    // =================================================================
-    // 4. MAÇ SONUÇLARI VE DETAYLARI
-    // =================================================================
 
     // A) Tüm Maçları Listele (Tarihe göre yeniden eskiye)
     [HttpGet("games")]
@@ -151,17 +146,12 @@ public class NbaController : ControllerBase
     [HttpGet("games/player/{playerSlug}")] // Örn: 'lebron-james' veya ID
     public async Task<IActionResult> GetPlayerGames(string playerSlug)
     {
-        // Not: Frontend'den "LeBron James" gibi isim gelebilir, bunu handle edelim.
-        // Veya frontend'den direkt player.Id veya player.PlayerName göndeririz.
-        // En garantisi PlayerName üzerinden gitmek (Player tablosundaki isimle eşleşmeli).
-        
-        // URL'den gelen 'LeBron James' stringi bozulmuş olabilir, decode edelim gerekirse.
-        // Ancak basitçe 'PlayerName' ile arayalım.
+
         
         var logs = await _context.PlayerStatsCurrent
             .Where(p => p.PlayerName == playerSlug)
-            .OrderByDescending(p => p.GameId) // GameId tarih içerdiği için sıralama işe yarar
-            .Take(82) // Son 82 maç (1 sezon)
+            .OrderByDescending(p => p.GameId) 
+            .Take(82) 
             .AsNoTracking()
             .ToListAsync();
 

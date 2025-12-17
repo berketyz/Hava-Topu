@@ -17,9 +17,9 @@ public class Player
     public string? BirthDate { get; set; }
     public string? Shoots { get; set; } 
 
-    // YENİ EKLENENLER
-    public string? CurrentTeamCode { get; set; } // Örn: LAL
-    public string? JerseyNumber { get; set; }    // Örn: 23 (String tutalım, bazen 00 oluyor)
+
+    public string? CurrentTeamCode { get; set; }
+    public string? JerseyNumber { get; set; }    
 
     public bool NeedsProfileUpdate { get; set; } = true;
 }

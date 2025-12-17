@@ -14,11 +14,11 @@ public class AnalysisService
     }
 
     // =========================================================================
-    // 1. TAKIM ANALİZİ (GÜNCELLENDİ: Overall ve Last5 Eklendi)
+    // 1. TAKIM ANALİZİ
     // =========================================================================
     public async Task<string> CalculateTeamPerformancesAsync()
     {
-        // Tabloları temizle
+
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformances\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesOverall\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesLast5\" RESTART IDENTITY");
@@ -49,7 +49,7 @@ public class AnalysisService
             }
 
             // 3. Last 5 Games (En son oynanan 5 maç)
-            // Tarihe göre tersten sırala, ilk 5'i al
+
             var last5Games = allTeamGames.OrderByDescending(g => g.GameDate).Take(5).ToList();
             if (last5Games.Any())
             {
@@ -70,7 +70,7 @@ public class AnalysisService
     // =========================================================================
     public async Task<string> CalculatePlayerPerformancesAsync()
     {
-        // Temizlik
+
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByLocation\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByRole\" RESTART IDENTITY");
         await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesDetailed\" RESTART IDENTITY");
@@ -147,7 +147,7 @@ public class AnalysisService
         return $"Oyuncu analizi tamamlandı. Detailed({listDetailed.Count}) satır dahil tüm veriler güncellendi.";
     }
 
-    // --- GENERIC HESAPLAMA MOTORLARI ---
+
 
     private T CalcPlayer<T>(string name, string team, List<PlayerStatCurrent> games, Action<T>? setExtraProps) where T : PlayerPerformanceBase, new()
     {

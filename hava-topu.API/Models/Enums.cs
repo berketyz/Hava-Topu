@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace hava_topu.API.Models;
 
-[JsonConverter(typeof(JsonStringEnumConverter))] // Swagger'da sayı değil isim olarak görünsün diye
+[JsonConverter(typeof(JsonStringEnumConverter))] 
 public enum NbaMonth
 {
     October,

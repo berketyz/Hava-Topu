@@ -35,8 +35,7 @@ public abstract class PlayerPerformanceBase
     public double PfAvg { get; set; }
     public double PlusMinusAvg { get; set; }
 
-    // --- YENİ EKLENEN ADVANCED STATS ORTALAMALARI ---
-    // (Veritabanında eksik olanlar bunlar)
+
     public double TsPctAvg { get; set; }
     public double EfgPctAvg { get; set; }
     public double UsgPctAvg { get; set; }
