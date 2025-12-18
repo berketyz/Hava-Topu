@@ -1,9 +1,21 @@
 using hava_topu.API.Data;
+using hava_topu.API.Middleware;
 using hava_topu.API.Services;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// --- LOGGING CONFIGURATION ---
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/hava-topu-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+builder.Host.UseSerilog();
 
 // --- 1. SERVİS TANIMLAMALARI ---
 
@@ -43,6 +55,9 @@ var app = builder.Build();
 
 // --- 2. MIDDLEWARE SIRALAMASI (ÇOK ÖNEMLİ) ---
 
+// Global Exception Handling (Must be first)
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 // Swagger
 if (app.Environment.IsDevelopment())
 {
@@ -60,4 +75,16 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+try
+{
+    Log.Information("Starting Hava Topu API");
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

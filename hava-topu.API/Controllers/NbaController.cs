@@ -23,8 +23,11 @@ public class NbaController : ControllerBase
     }
 
     [HttpPost("scrape-standings")]
-    public async Task<IActionResult> ScrapeStandings(int year)
+    public async Task<IActionResult> ScrapeStandings([FromQuery] int year)
     {
+        if (year < 2000 || year > 2100)
+            return BadRequest(new { error = "Invalid year", message = "Year must be between 2000 and 2100" });
+
         var result = await _scraperService.ScrapeStandingsAsync(year);
         return Ok(result);
     }
@@ -32,8 +35,8 @@ public class NbaController : ControllerBase
     [HttpPost("scrape-multiple-months")]
     public async Task<IActionResult> ScrapeMultiple([FromBody] ScrapeRequest request)
     {
-        if (request == null || request.Months == null || !request.Months.Any())
-            return BadRequest("Lütfen geçerli bir yıl ve en az bir ay giriniz.");
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
 
         var result = await _scraperService.ScrapeMonthsAsync(request.Year, request.Months);
         return Ok(result);
@@ -113,12 +116,15 @@ public class NbaController : ControllerBase
     [HttpGet("games/{gameId}")]
     public async Task<IActionResult> GetGameDetails(string gameId)
     {
+        if (string.IsNullOrWhiteSpace(gameId))
+            return BadRequest(new { error = "Invalid gameId", message = "GameId cannot be empty" });
+
         // 1. Maçın kendisi (Takım istatistikleri burada zaten var)
         var game = await _context.GamesCurrent
             .AsNoTracking()
             .FirstOrDefaultAsync(g => g.Id == gameId);
 
-        if (game == null) return NotFound("Maç bulunamadı.");
+        if (game == null) return NotFound(new { error = "Game not found", message = $"Game with id '{gameId}' was not found" });
 
         // 2. O Maçtaki Oyuncular
         var players = await _context.PlayerStatsCurrent
@@ -134,6 +140,9 @@ public class NbaController : ControllerBase
     [HttpGet("games/team/{teamCode}")]
     public async Task<IActionResult> GetGamesByTeam(string teamCode)
     {
+        if (string.IsNullOrWhiteSpace(teamCode))
+            return BadRequest(new { error = "Invalid teamCode", message = "TeamCode cannot be empty" });
+
         var games = await _context.GamesCurrent
             .AsNoTracking()
             .Where(g => g.HomeTeamCode == teamCode || g.AwayTeamCode == teamCode)
@@ -146,8 +155,9 @@ public class NbaController : ControllerBase
     [HttpGet("games/player/{playerSlug}")] // Örn: 'lebron-james' veya ID
     public async Task<IActionResult> GetPlayerGames(string playerSlug)
     {
+        if (string.IsNullOrWhiteSpace(playerSlug))
+            return BadRequest(new { error = "Invalid playerSlug", message = "PlayerSlug cannot be empty" });
 
-        
         var logs = await _context.PlayerStatsCurrent
             .Where(p => p.PlayerName == playerSlug)
             .OrderByDescending(p => p.GameId) 
@@ -162,6 +172,9 @@ public class NbaController : ControllerBase
     [HttpGet("player/bio/{playerName}")]
     public async Task<IActionResult> GetPlayerBio(string playerName)
     {
+        if (string.IsNullOrWhiteSpace(playerName))
+            return BadRequest(new { error = "Invalid playerName", message = "PlayerName cannot be empty" });
+
         var player = await _context.Players
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.FullName == playerName);

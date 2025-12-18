@@ -10,10 +10,10 @@ public class TeamStanding
     public DateTime ScrapeDate { get; set; } 
     public int Season { get; set; } 
 
-    public string Conference { get; set; }
+    public string Conference { get; set; } = string.Empty;
     public int Rank { get; set; } 
-    public string TeamName { get; set; } 
-    public string TeamCode { get; set; } 
+    public string TeamName { get; set; } = string.Empty;
+    public string TeamCode { get; set; } = string.Empty; 
     
     public int Wins { get; set; }
     public int Losses { get; set; }
