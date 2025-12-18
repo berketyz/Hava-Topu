@@ -27,6 +27,9 @@ public class AppDbContext : DbContext
     public DbSet<PlayerPerformanceOverall> PlayerPerformancesOverall { get; set; } // Genel
     public DbSet<PlayerPerformanceLast5> PlayerPerformancesLast5 { get; set; } // Son 5 Maç
 
-
     public DbSet<PlayerStatQuarterly> PlayerStatsQuarterly { get; set; }
+
+    // --- 5. KULLANICI VE NOTLAR ---
+    public DbSet<User> Users { get; set; }
+    public DbSet<Note> Notes { get; set; }
 }

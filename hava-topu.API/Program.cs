@@ -1,8 +1,11 @@
 using hava_topu.API.Data;
 using hava_topu.API.Middleware;
 using hava_topu.API.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
+using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,7 +40,28 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Servisler (Dependency Injection)
 builder.Services.AddScoped<BbrScraperService>();
 builder.Services.AddScoped<AnalysisService>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddHttpClient();
+
+// JWT Authentication
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "YourSuperSecretKeyThatShouldBeAtLeast32CharactersLongForSecurity!";
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "HavaTopuAPI";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "HavaTopuClient";
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
 
 // *** CORS AYARI (ÇÖZÜM BURADA) ***
 // "AllowAll" politikası ile her yerden gelen isteğe izin veriyoruz (Development için)
@@ -71,6 +95,7 @@ app.UseHttpsRedirection();
 // *** CORS'U AKTİF ETME (UseRouting'den SONRA, UseAuthorization'dan ÖNCE olmalı) ***
 app.UseCors("AllowAll"); 
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
