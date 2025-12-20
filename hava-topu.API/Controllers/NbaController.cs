@@ -160,12 +160,70 @@ public class NbaController : ControllerBase
 
         var logs = await _context.PlayerStatsCurrent
             .Where(p => p.PlayerName == playerSlug)
-            .OrderByDescending(p => p.GameId) 
             .Take(82) 
             .AsNoTracking()
             .ToListAsync();
 
-        return Ok(logs);
+        // Get all game IDs
+        var gameIds = logs.Select(l => l.GameId).Distinct().ToList();
+        
+        // Fetch matching games
+        var games = await _context.GamesCurrent
+            .Where(g => gameIds.Contains(g.Id))
+            .AsNoTracking()
+            .ToListAsync();
+        
+        var gameDict = games.ToDictionary(g => g.Id);
+
+        // Join with games to get game dates
+        var logsWithDates = logs.Select(log => 
+        {
+            var game = gameDict.GetValueOrDefault(log.GameId);
+            return new 
+            {
+                Id = log.Id,
+                GameId = log.GameId,
+                TeamCode = log.TeamCode,
+                PlayerName = log.PlayerName,
+                PlayerId = log.PlayerId,
+                MP = log.MP,
+                IsStarter = log.IsStarter,
+                Fgm = log.Fgm,
+                Fga = log.Fga,
+                Fg3m = log.Fg3m,
+                Fg3a = log.Fg3a,
+                Ftm = log.Ftm,
+                Fta = log.Fta,
+                Orb = log.Orb,
+                Drb = log.Drb,
+                Trb = log.Trb,
+                Ast = log.Ast,
+                Stl = log.Stl,
+                Blk = log.Blk,
+                Tov = log.Tov,
+                Pf = log.Pf,
+                Pts = log.Pts,
+                PlusMinus = log.PlusMinus,
+                TsPct = log.TsPct,
+                EfgPct = log.EfgPct,
+                ThreePar = log.ThreePar,
+                Ftr = log.Ftr,
+                OrbPct = log.OrbPct,
+                DrbPct = log.DrbPct,
+                TrbPct = log.TrbPct,
+                AstPct = log.AstPct,
+                StlPct = log.StlPct,
+                BlkPct = log.BlkPct,
+                TovPct = log.TovPct,
+                UsgPct = log.UsgPct,
+                ORtg = log.ORtg,
+                DRtg = log.DRtg,
+                Bpm = log.Bpm,
+                GameDate = game?.GameDate
+            };
+        }).OrderByDescending(x => x.GameDate ?? DateTime.MinValue).ToList();
+
+        return Ok(logsWithDates);
     }
     
     // OYUNCU BİO BİLGİSİ (Boy, Kilo, Takım vb.)
