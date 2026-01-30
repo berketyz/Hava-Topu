@@ -480,3 +480,14 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+
+.agent/
+
+## Frontend (hava-topu-ui) ##
+dist/
+dist-ssr/
+*.local
+.env.local
+.env.production
+# .gitignore itself is already present but rules are merged.
