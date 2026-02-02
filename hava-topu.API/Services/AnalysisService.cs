@@ -19,9 +19,10 @@ public class AnalysisService
     public async Task<string> CalculateTeamPerformancesAsync()
     {
 
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformances\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesOverall\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TeamPerformancesLast5\" RESTART IDENTITY");
+        _context.TeamPerformances.RemoveRange(_context.TeamPerformances);
+        _context.TeamPerformancesOverall.RemoveRange(_context.TeamPerformancesOverall);
+        _context.TeamPerformancesLast5.RemoveRange(_context.TeamPerformancesLast5);
+        await _context.SaveChangesAsync();
 
         var games = await _context.GamesCurrent.AsNoTracking().ToListAsync();
         if (!games.Any()) return "Hesaplanacak takım verisi bulunamadı.";
@@ -71,80 +72,91 @@ public class AnalysisService
     public async Task<string> CalculatePlayerPerformancesAsync()
     {
 
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByLocation\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesByRole\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesDetailed\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesOverall\" RESTART IDENTITY");
-        await _context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"PlayerPerformancesLast5\" RESTART IDENTITY");
-
         // Last 5 için tarih eşleşmesi
         var gameDates = await _context.GamesCurrent.ToDictionaryAsync(g => g.Id, g => g.GameDate);
         var stats = await _context.PlayerStatsCurrent.AsNoTracking().ToListAsync();
 
         if (!stats.Any()) return "Hesaplanacak oyuncu verisi bulunamadı.";
 
-        // Listeler
-        var listLocation = new List<PlayerPerformanceLocation>();
-        var listRole = new List<PlayerPerformanceStarter>();
-        var listDetailed = new List<PlayerPerformanceDetailed>();
-        var listOverall = new List<PlayerPerformanceOverall>();
-        var listLast5 = new List<PlayerPerformanceLast5>();
-
-        var playerGroups = stats.GroupBy(x => new { x.PlayerName, x.TeamCode }).ToList();
-
-        foreach (var group in playerGroups)
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try 
         {
-            string name = group.Key.PlayerName;
-            string team = group.Key.TeamCode;
-            var allGames = group.ToList();
+            _context.PlayerPerformancesByLocation.RemoveRange(_context.PlayerPerformancesByLocation);
+            _context.PlayerPerformancesByRole.RemoveRange(_context.PlayerPerformancesByRole);
+            _context.PlayerPerformancesDetailed.RemoveRange(_context.PlayerPerformancesDetailed);
+            _context.PlayerPerformancesOverall.RemoveRange(_context.PlayerPerformancesOverall);
+            _context.PlayerPerformancesLast5.RemoveRange(_context.PlayerPerformancesLast5);
+            await _context.SaveChangesAsync();
 
-            // 1. LOCATION (Home / Away)
-            var homeGames = allGames.Where(x => x.GameId.EndsWith(team)).ToList();
-            var awayGames = allGames.Where(x => !x.GameId.EndsWith(team)).ToList();
-            if (homeGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, homeGames, p => p.Location = "Home"));
-            if (awayGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, awayGames, p => p.Location = "Away"));
+            // Listeler
+            var listLocation = new List<PlayerPerformanceLocation>();
+            var listRole = new List<PlayerPerformanceStarter>();
+            var listDetailed = new List<PlayerPerformanceDetailed>();
+            var listOverall = new List<PlayerPerformanceOverall>();
+            var listLast5 = new List<PlayerPerformanceLast5>();
 
-            // 2. ROLE (Starter / Bench)
-            var starterGames = allGames.Where(x => x.IsStarter).ToList();
-            var benchGames = allGames.Where(x => !x.IsStarter).ToList();
-            if (starterGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, starterGames, p => p.Role = "Starter"));
-            if (benchGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, benchGames, p => p.Role = "Bench"));
+            var playerGroups = stats.GroupBy(x => new { x.PlayerName, x.TeamCode }).ToList();
 
-            // 3. DETAILED (Home-Starter, Home-Bench, Away-Starter, Away-Bench) -- EKSİK OLAN KISIM --
-            var homeStart = homeGames.Where(x => x.IsStarter).ToList();
-            var homeBench = homeGames.Where(x => !x.IsStarter).ToList();
-            var awayStart = awayGames.Where(x => x.IsStarter).ToList();
-            var awayBench = awayGames.Where(x => !x.IsStarter).ToList();
+            foreach (var group in playerGroups)
+            {
+                string name = group.Key.PlayerName;
+                string team = group.Key.TeamCode;
+                var allGames = group.ToList();
 
-            if (homeStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeStart, p => { p.Location="Home"; p.Role="Starter"; }));
-            if (homeBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeBench, p => { p.Location="Home"; p.Role="Bench"; }));
-            if (awayStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayStart, p => { p.Location="Away"; p.Role="Starter"; }));
-            if (awayBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayBench, p => { p.Location="Away"; p.Role="Bench"; }));
+                // 1. LOCATION (Home / Away)
+                var homeGames = allGames.Where(x => x.GameId.EndsWith(team)).ToList();
+                var awayGames = allGames.Where(x => !x.GameId.EndsWith(team)).ToList();
+                if (homeGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, homeGames, p => p.Location = "Home"));
+                if (awayGames.Any()) listLocation.Add(CalcPlayer<PlayerPerformanceLocation>(name, team, awayGames, p => p.Location = "Away"));
 
-            // 4. OVERALL (Tüm Sezon)
-            listOverall.Add(CalcPlayer<PlayerPerformanceOverall>(name, team, allGames, null));
+                // 2. ROLE (Starter / Bench)
+                var starterGames = allGames.Where(x => x.IsStarter).ToList();
+                var benchGames = allGames.Where(x => !x.IsStarter).ToList();
+                if (starterGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, starterGames, p => p.Role = "Starter"));
+                if (benchGames.Any()) listRole.Add(CalcPlayer<PlayerPerformanceStarter>(name, team, benchGames, p => p.Role = "Bench"));
 
-            // 5. LAST 5 GAMES
-            var last5 = allGames
-                .Select(p => new { Stat = p, Date = gameDates.ContainsKey(p.GameId) ? gameDates[p.GameId] : DateTime.MinValue })
-                .OrderByDescending(x => x.Date)
-                .Take(5)
-                .Select(x => x.Stat)
-                .ToList();
+                // 3. DETAILED (Home-Starter, Home-Bench, Away-Starter, Away-Bench)
+                var homeStart = homeGames.Where(x => x.IsStarter).ToList();
+                var homeBench = homeGames.Where(x => !x.IsStarter).ToList();
+                var awayStart = awayGames.Where(x => x.IsStarter).ToList();
+                var awayBench = awayGames.Where(x => !x.IsStarter).ToList();
 
-            if (last5.Any()) listLast5.Add(CalcPlayer<PlayerPerformanceLast5>(name, team, last5, null));
+                if (homeStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeStart, p => { p.Location="Home"; p.Role="Starter"; }));
+                if (homeBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, homeBench, p => { p.Location="Home"; p.Role="Bench"; }));
+                if (awayStart.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayStart, p => { p.Location="Away"; p.Role="Starter"; }));
+                if (awayBench.Any()) listDetailed.Add(CalcPlayer<PlayerPerformanceDetailed>(name, team, awayBench, p => { p.Location="Away"; p.Role="Bench"; }));
+
+                // 4. OVERALL (Tüm Sezon)
+                listOverall.Add(CalcPlayer<PlayerPerformanceOverall>(name, team, allGames, null));
+
+                // 5. LAST 5 GAMES
+                var last5 = allGames
+                    .Select(p => new { Stat = p, Date = gameDates.ContainsKey(p.GameId) ? gameDates[p.GameId] : DateTime.MinValue })
+                    .OrderByDescending(x => x.Date)
+                    .Take(5)
+                    .Select(x => x.Stat)
+                    .ToList();
+
+                if (last5.Any()) listLast5.Add(CalcPlayer<PlayerPerformanceLast5>(name, team, last5, null));
+            }
+
+            // Toplu Kayıt
+            await _context.PlayerPerformancesByLocation.AddRangeAsync(listLocation);
+            await _context.PlayerPerformancesByRole.AddRangeAsync(listRole);
+            await _context.PlayerPerformancesDetailed.AddRangeAsync(listDetailed);
+            await _context.PlayerPerformancesOverall.AddRangeAsync(listOverall);
+            await _context.PlayerPerformancesLast5.AddRangeAsync(listLast5);
+            
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return $"Oyuncu analizi tamamlandı. Detailed({listDetailed.Count}) satır dahil tüm veriler güncellendi.";
         }
-
-        // Toplu Kayıt
-        await _context.PlayerPerformancesByLocation.AddRangeAsync(listLocation);
-        await _context.PlayerPerformancesByRole.AddRangeAsync(listRole);
-        await _context.PlayerPerformancesDetailed.AddRangeAsync(listDetailed); // <-- Artık ekliyor
-        await _context.PlayerPerformancesOverall.AddRangeAsync(listOverall);
-        await _context.PlayerPerformancesLast5.AddRangeAsync(listLast5);
-        
-        await _context.SaveChangesAsync();
-
-        return $"Oyuncu analizi tamamlandı. Detailed({listDetailed.Count}) satır dahil tüm veriler güncellendi.";
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            throw new Exception($"CalculatePlayerPerformancesAsync hatası: {ex.Message}", ex);
+        }
     }
 
 

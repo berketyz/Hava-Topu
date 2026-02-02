@@ -1,6 +1,11 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5095/api';
+const API_URL = import.meta.env.VITE_API_URL;
+
+if (!API_URL && process.env.NODE_ENV !== 'test') {
+    console.error("CRITICAL: VITE_API_URL is missing in environment variables.");
+}
+
 const NBA_API_URL = `${API_URL}/Nba`;
 const AUTH_API_URL = `${API_URL}/Auth`;
 const NOTES_API_URL = `${API_URL}/Notes`;
@@ -33,13 +38,13 @@ export const api = {
     getTeamOverall: () => axios.get(`${NBA_API_URL}/teams/overall`),
     getTeamLocation: () => axios.get(`${NBA_API_URL}/teams/location`),
     getTeamLast5: () => axios.get(`${NBA_API_URL}/teams/last5`),
-    
+
     getPlayerOverall: () => axios.get(`${NBA_API_URL}/players/overall`),
     getPlayerLocation: () => axios.get(`${NBA_API_URL}/players/location`),
     getPlayerRole: () => axios.get(`${NBA_API_URL}/players/role`),
     getPlayerDetailed: () => axios.get(`${NBA_API_URL}/players/detailed`),
     getPlayerLast5: () => axios.get(`${NBA_API_URL}/players/last5`),
-    
+
     getStandings: () => axios.get(`${NBA_API_URL}/standings`),
 
     // --- MAÇ SONUÇLARI ---

@@ -1,0 +1,53 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  hava-topu.API -> /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.API/bin/Debug/net10.0/hava-topu.API.dll
+  hava-topu.Tests -> /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.Tests/bin/Debug/net10.0/hava-topu.Tests.dll
+Test run for /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.Tests/bin/Debug/net10.0/hava-topu.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (arm64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.47]     hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Unauthorized_With_Invalid_Credentials [FAIL]
+[xUnit.net 00:00:00.47]     hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Token_With_Valid_Credentials [FAIL]
+[xUnit.net 00:00:00.48]     hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Register_Should_Create_User_And_Return_Ok [FAIL]
+  Failed hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Unauthorized_With_Invalid_Credentials [381 ms]
+  Error Message:
+   Expected response.StatusCode to be HttpStatusCode.Unauthorized {value: 401}, but found HttpStatusCode.InternalServerError {value: 500}.
+  Stack Trace:
+     at FluentAssertions.Execution.LateBoundTestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.AddPreFormattedFailure(String formattedFailureMessage)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Unauthorized_With_Invalid_Credentials() in /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.Tests/IntegrationTests/AuthIntegrationTests.cs:line 89
+--- End of stack trace from previous location ---
+  Failed hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Token_With_Valid_Credentials [7 ms]
+  Error Message:
+   Expected response.StatusCode to be HttpStatusCode.OK {value: 200}, but found HttpStatusCode.InternalServerError {value: 500}.
+  Stack Trace:
+     at FluentAssertions.Execution.LateBoundTestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.AddPreFormattedFailure(String formattedFailureMessage)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Login_Should_Return_Token_With_Valid_Credentials() in /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.Tests/IntegrationTests/AuthIntegrationTests.cs:line 62
+--- End of stack trace from previous location ---
+  Failed hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Register_Should_Create_User_And_Return_Ok [2 ms]
+  Error Message:
+   Expected response.StatusCode to be HttpStatusCode.OK {value: 200} because {"error":"An error occurred while processing your request","message":"Services for database providers \u0027Npgsql.EntityFrameworkCore.PostgreSQL\u0027, \u0027Microsoft.EntityFrameworkCore.InMemory\u0027 have been registered in the service provider. Only a single database provider can be registered in a service provider. If possible, ensure that Entity Framework is managing its service provider by removing the call to \u0027UseInternalServiceProvider\u0027. Otherwise, consider conditionally registering the database provider, or maintaining one service provider per database provider."}, but found HttpStatusCode.InternalServerError {value: 500}.
+  Stack Trace:
+     at FluentAssertions.Execution.LateBoundTestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.AddPreFormattedFailure(String formattedFailureMessage)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(Func`1 getFailureReason)
+   at FluentAssertions.Execution.AssertionChain.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at hava_topu.Tests.IntegrationTests.AuthIntegrationTests.Register_Should_Create_User_And_Return_Ok() in /Users/berketuysuz/Documents/my_projects/hava-topu/hava-topu.Tests/IntegrationTests/AuthIntegrationTests.cs:line 33
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     3, Passed:     5, Skipped:     0, Total:     8, Duration: 660 ms - hava-topu.Tests.dll (net10.0)

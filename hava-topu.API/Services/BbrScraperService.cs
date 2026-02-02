@@ -10,16 +10,14 @@ namespace hava_topu.API.Services;
 public class BbrScraperService
 {
     private readonly AppDbContext _context;
-    private readonly HttpClient _httpClient;
+    private readonly ILogger<BbrScraperService> _logger;
+    private readonly IHtmlService _htmlService;
 
-    public BbrScraperService(AppDbContext context, HttpClient httpClient)
+    public BbrScraperService(AppDbContext context, IHtmlService htmlService, ILogger<BbrScraperService> logger)
     {
         _context = context;
-        _httpClient = httpClient;
-        _httpClient.DefaultRequestHeaders.Clear();
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36");
-        _httpClient.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
-        _httpClient.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
+        _htmlService = htmlService;
+        _logger = logger;
     }
 
     // =========================================================================
@@ -28,9 +26,9 @@ public class BbrScraperService
     public async Task<string> ScrapeStandingsAsync(int year)
     {
         string url = $"https://www.basketball-reference.com/leagues/NBA_{year}_standings.html";
-        Console.WriteLine($"[INFO] Puan durumu: {url}");
+        _logger.LogInformation("[INFO] Puan durumu: {Url}", url);
         
-        string html = await FetchHtmlWithRetryAsync(url);
+        string html = await _htmlService.GetHtmlAsync(url);
         if (html.StartsWith("ERROR:")) return html; 
 
         string c1 = "<" + "!--"; string c2 = "-" + "->";
@@ -96,9 +94,9 @@ public class BbrScraperService
         {
             string month = monthEnum.ToString().ToLower();
             string scheduleUrl = $"https://www.basketball-reference.com/leagues/NBA_{year}_games-{month}.html";
-            Console.WriteLine($"[INFO] {month} taranıyor: {scheduleUrl}");
+            _logger.LogInformation("[INFO] {Month} taranıyor: {ScheduleUrl}", month, scheduleUrl);
 
-            string htmlContent = await FetchHtmlWithRetryAsync(scheduleUrl);
+            string htmlContent = await _htmlService.GetHtmlAsync(scheduleUrl);
             if (htmlContent.StartsWith("ERROR:")) { logMessages.Add($"{month} ERİŞİM HATASI"); continue; }
 
             var doc = new HtmlDocument(); doc.LoadHtml(htmlContent);
@@ -119,7 +117,7 @@ public class BbrScraperService
                 bool success = await ProcessGameAsync(fullUrl, datePart, homeTeamRef, year);
                 if (success) {
                     totalProcessed++;
-                    Console.WriteLine("      ...Bekleniyor (3sn)...");
+                    _logger.LogInformation("      ...Bekleniyor (3sn)...");
                     await Task.Delay(3000); 
                 }
             }
@@ -141,14 +139,14 @@ public class BbrScraperService
 
         if (exists)
         {
-            Console.WriteLine($"      [ATLANDI - DB] {dateStr} - {homeRef} (İstek atılmadı)");
+            _logger.LogInformation("      [ATLANDI - DB] {DateStr} - {HomeRef} (İstek atılmadı)", dateStr, homeRef);
 
             return false; 
         }
 
 
-        Console.WriteLine($"   -> Maç: {url}");
-        string html = await FetchHtmlWithRetryAsync(url);
+        _logger.LogInformation("   -> Maç: {Url}", url);
+        string html = await _htmlService.GetHtmlAsync(url);
         if (html.StartsWith("ERROR:")) return false;
         
         string c1 = "<" + "!--"; string c2 = "-" + "->";
@@ -187,7 +185,7 @@ public class BbrScraperService
         if (homeTable != null) await ExtractPlayersAsync(customId, homeRef, homeTable.SelectNodes("tbody/tr"), homeAdv?.SelectNodes("tbody/tr"));
         if (awayTable != null) await ExtractPlayersAsync(customId, awayRef, awayTable.SelectNodes("tbody/tr"), awayAdv?.SelectNodes("tbody/tr"));
 
-        Console.WriteLine($"      [KAYDEDİLDİ] {customId}");
+        _logger.LogInformation("      [KAYDEDİLDİ] {CustomId}", customId);
         return true;
     }
 
@@ -244,7 +242,7 @@ public class BbrScraperService
         if (player != null) 
         {
             if (player.CurrentTeamCode != currentTeamCode) {
-                Console.WriteLine($"   [TAKAS] {player.FullName}: {player.CurrentTeamCode} -> {currentTeamCode}");
+                _logger.LogWarning("   [TAKAS] {FullName}: {OldTeam} -> {NewTeam}", player.FullName, player.CurrentTeamCode, currentTeamCode);
                 player.CurrentTeamCode = currentTeamCode;
                 player.NeedsProfileUpdate = true;
                 await _context.SaveChangesAsync();
@@ -269,9 +267,9 @@ public class BbrScraperService
             if (string.IsNullOrEmpty(player.BbrId)) continue;
             string firstLetter = player.BbrId.Substring(0, 1);
             string url = $"https://www.basketball-reference.com/players/{firstLetter}/{player.BbrId}.html";
-            Console.WriteLine($"[INFO] Profil: {player.FullName}");
+            _logger.LogInformation("[INFO] Profil: {FullName}", player.FullName);
 
-            string html = await FetchHtmlWithRetryAsync(url);
+            string html = await _htmlService.GetHtmlAsync(url);
             if (html.StartsWith("ERROR")) continue;
 
             var doc = new HtmlDocument(); doc.LoadHtml(html);
@@ -310,15 +308,7 @@ public class BbrScraperService
     }
 
 
-    private async Task<string> FetchHtmlWithRetryAsync(string url)
-    {
-        int r=0; while(r<3){ try{
-            var res=await _httpClient.GetAsync(url);
-            if(res.StatusCode==HttpStatusCode.OK) return await res.Content.ReadAsStringAsync();
-            if(res.StatusCode==HttpStatusCode.TooManyRequests){ Console.WriteLine("!!! [429] 60sn Mola..."); await Task.Delay(60000); r++; continue; }
-            return $"ERROR: {res.StatusCode}";
-        }catch(Exception e){ return $"ERROR: {e.Message}"; } } return "ERROR: Timeout";
-    }
+
 
     private int GetVal(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"*[@data-stat='{stat}']"); return (cell != null && int.TryParse(cell.InnerText.Trim(), out int val)) ? val : 0; }
     private double GetD(HtmlNode node, string stat) { var cell = node.SelectSingleNode($"*[@data-stat='{stat}']"); return (cell != null && double.TryParse(cell.InnerText, out double v)) ? v : 0; }

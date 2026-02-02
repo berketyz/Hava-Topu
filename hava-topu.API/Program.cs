@@ -34,14 +34,25 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Veritabanı Bağlantısı (Senin Connection String ayarın)
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+    {
+        options.UseInMemoryDatabase("InMemoryDbForTesting");
+        options.ConfigureWarnings(x => x.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
+    });
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+}
 
 // Servisler (Dependency Injection)
 builder.Services.AddScoped<BbrScraperService>();
 builder.Services.AddScoped<AnalysisService>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<IHtmlService, HtmlService>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "YourSuperSecretKeyThatShouldBeAtLeast32CharactersLongForSecurity!";
@@ -113,3 +124,6 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+// Expose Program class for Integration Tests
+public partial class Program { }
